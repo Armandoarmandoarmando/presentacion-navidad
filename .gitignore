@@ -1,0 +1,10 @@
+# PowerPoints originales (pesan >100 MB y no hacen falta para la presentación)
+*.pptx
+
+# Archivos temporales de Office
+~$*
+
+# Basura del sistema
+Thumbs.db
+desktop.ini
+.DS_Store

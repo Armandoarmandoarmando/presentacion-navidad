@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Fiesta de Navidad</title>
+<style>
+  :root {
+    --hud-color: rgba(255, 255, 255, 0.55);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #000;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    cursor: pointer;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---- escenas ---- */
+  #escenas { position: fixed; inset: 0; }
+  .escena {
+    position: absolute; inset: 0;
+    opacity: 0; visibility: hidden;
+    z-index: 1;
+    overflow: hidden;
+  }
+  .escena .bg {
+    position: absolute; inset: 0;
+    background-size: cover;
+    background-position: center;
+    will-change: transform;
+    transform: scale(1);
+  }
+  /* vídeo de fondo (p.ej. el baile): se reproduce, no es una imagen fija */
+  .escena .bg-video {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    object-position: center;
+    background: #000;
+  }
+  /* animación del fondo: zoom + paneo lento (solo en escenas con zoom, p.ej. Atisa TV) */
+  .escena.activa.zoom .bg { animation: kenburns 30s ease-in-out infinite alternate; }
+  @keyframes kenburns {
+    0%   { transform: scale(1.02) translate(0, 0); }
+    100% { transform: scale(1.18) translate(-2.5%, -3%); }
+  }
+  /* viñeta suave para dar profundidad */
+  .escena::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,0.35) 100%);
+  }
+
+  /* ---- pantalla de inicio ---- */
+  #overlay {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 18px;
+    background: radial-gradient(ellipse at center, #1a1020 0%, #000 70%);
+    color: #fff; text-align: center;
+    cursor: pointer;
+  }
+  #overlay h1 { font-size: clamp(28px, 5vw, 56px); font-weight: 700; letter-spacing: 1px; }
+  #overlay p  { font-size: clamp(15px, 2.4vw, 22px); opacity: 0.75; }
+  #overlay .btn {
+    margin-top: 12px; padding: 14px 34px;
+    border: 1px solid rgba(255,255,255,0.5); border-radius: 999px;
+    font-size: 18px; letter-spacing: 1px;
+    background: rgba(255,255,255,0.08);
+    transition: background .25s, transform .15s;
+  }
+  #overlay .btn:hover { background: rgba(255,255,255,0.18); }
+  #overlay .btn:active { transform: scale(0.97); }
+
+  /* ---- nieve ---- */
+  #nieve {
+    position: fixed; inset: 0; z-index: 30;
+    pointer-events: none; display: none;
+  }
+  /* ---- HUD (contador de escena) ---- */
+  #hud {
+    position: fixed; inset: 0; z-index: 50; pointer-events: none;
+  }
+  #contador {
+    position: absolute; top: 16px; left: 18px;
+    color: var(--hud-color); font-size: 14px; letter-spacing: 1px;
+  }
+
+  /* ---- cabecera estilo Teams (sala) ---- */
+  #teamsHeader {
+    position: fixed; top: 0; left: 0; right: 0; height: 54px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px;
+    background: rgba(32, 31, 31, 0.92);
+    color: #fff; z-index: 40;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    backdrop-filter: blur(6px);
+    transform: translateY(-100%); opacity: 0;
+    transition: transform .35s ease, opacity .35s ease;
+    pointer-events: none;
+  }
+  #teamsHeader.visible { transform: translateY(0); opacity: 1; pointer-events: auto; }
+  .th-izq { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; }
+  .th-logo {
+    width: 26px; height: 26px; border-radius: 5px;
+    background: #6264a7; color: #fff;
+    display: grid; place-items: center; font-weight: 700; font-size: 15px;
+  }
+  .th-der { display: flex; align-items: center; gap: 16px; }
+  .th-icono { font-size: 17px; opacity: 0.8; }
+  #btnColgar {
+    background: #d13438; color: #fff; border: none;
+    padding: 8px 18px; border-radius: 4px; font-size: 14px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+  }
+  #btnColgar:hover { background: #a52a2e; }
+
+  /* ---- notificación de Outlook ---- */
+  #outlookNotif {
+    position: fixed; right: 24px; bottom: 24px; z-index: 40;
+    display: flex; gap: 14px; align-items: flex-start;
+    width: 360px; max-width: 90vw;
+    background: #ffffff; color: #1b1b1b;
+    border-left: 5px solid #0f6cbd;
+    border-radius: 10px;
+    padding: 16px 18px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+    transform: translateX(120%); opacity: 0;
+    transition: transform .4s cubic-bezier(.2,.8,.2,1), opacity .4s;
+    pointer-events: none;
+    cursor: pointer;
+  }
+  #outlookNotif.visible { transform: translateX(0); opacity: 1; pointer-events: auto; }
+  .on-icono { font-size: 30px; line-height: 1; }
+  .on-app { font-size: 12px; color: #0f6cbd; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+  .on-asunto { font-size: 16px; font-weight: 700; margin-top: 2px; }
+  .on-cuerpo { font-size: 13px; color: #444; margin-top: 4px; line-height: 1.4; }
+
+  /* ---- distintivo EN VIVO ---- */
+  #liveBadge {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 40; display: flex; align-items: center; gap: 12px;
+    background: rgba(0,0,0,0.55); color: #fff;
+    padding: 8px 18px; border-radius: 999px;
+    font-size: 16px; font-weight: 600;
+    opacity: 0; pointer-events: none;
+    transition: opacity .4s;
+  }
+  #liveBadge.visible { opacity: 1; }
+  .lb-punto {
+    width: 12px; height: 12px; border-radius: 50%; background: #e8112d;
+    animation: parpadeo 1s infinite;
+  }
+  .lb-vivo { color: #ff4d4d; letter-spacing: 1px; }
+  .lb-viewers { opacity: 0.9; }
+  @keyframes parpadeo { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+  /* ---- pantalla negra para transiciones (p. ej. abrir el correo) ---- */
+  #pantallaNegra {
+    position: fixed; inset: 0; z-index: 70;
+    background: #000;
+    opacity: 0; pointer-events: none;
+  }
+
+  /* ---- telón (dos paneles que se abren a los lados) ---- */
+  .telon-panel {
+    position: fixed; top: 0; bottom: 0; width: 51%; z-index: 80;
+    background: repeating-linear-gradient(90deg,
+      #5c0808 0px, #a51212 40px, #c01818 70px, #7d0e0e 110px, #4a0606 150px);
+    pointer-events: none;
+  }
+  .telon-panel::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 70px;
+    background: linear-gradient(to top, rgba(0,0,0,0.55), transparent);
+  }
+  /* flequillo dorado inferior */
+  .telon-panel::before {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 14px;
+    background: linear-gradient(90deg, #b8912f, #f5e6a8, #d4af37, #b8912f);
+  }
+  #telonIzq {
+    left: -51%;
+  }
+  #telonDer {
+    right: -51%;
+  }
+  /* sombra solo mientras el telón está en escena */
+  .telon-visible #telonIzq { box-shadow: 14px 0 55px rgba(0,0,0,0.6); }
+  .telon-visible #telonDer { box-shadow: -14px 0 55px rgba(0,0,0,0.6); }
+</style>
+</head>
+<body>
+  <div id="escenas"></div>
+  <canvas id="nieve"></canvas>
+
+  <div id="overlay">
+    <h1>🎄 Fiesta de Navidad</h1>
+    <p>Pulsa para empezar</p>
+    <div class="btn">▶ &nbsp;Comenzar</div>
+  </div>
+
+  <div id="hud">
+    <div id="contador"></div>
+  </div>
+
+  <!-- Cabecera estilo Teams (solo visible en la sala) -->
+  <div id="teamsHeader">
+    <div class="th-izq">
+      <span class="th-logo">T</span>
+      <span class="th-titulo">Familia Atisa · Videollamada de grupo</span>
+    </div>
+    <div class="th-der">
+      <span class="th-icono">🎙️</span>
+      <span class="th-icono">📷</span>
+      <span class="th-icono">👥</span>
+      <button id="btnColgar" title="Colgar">✆ Colgar</button>
+    </div>
+  </div>
+
+  <!-- Notificación de Outlook -->
+  <div id="outlookNotif">
+    <div class="on-icono">✉️</div>
+    <div class="on-texto">
+      <div class="on-app">Outlook</div>
+      <div class="on-asunto">Lotería de Navidad</div>
+      <div class="on-cuerpo">¡Estamos en vivo! 50.000.000 de personas lo están viendo. Haz clic para unirte…</div>
+    </div>
+  </div>
+
+  <!-- Distintivo EN VIVO + espectadores -->
+  <div id="liveBadge">
+    <span class="lb-punto"></span><span class="lb-vivo">EN VIVO</span>
+    <span class="lb-viewers">👥 50.000.000</span>
+  </div>
+
+  <!-- Telón (dos paneles que se abren hacia los lados) -->
+  <div id="telonIzq" class="telon-panel"></div>
+  <div id="telonDer" class="telon-panel"></div>
+
+  <!-- Pantalla negra para transiciones -->
+  <div id="pantallaNegra"></div>
+
+  <script src="lib/gsap.min.js"></script>
+  <script>
+  /* =========================================================
+     CONFIGURACIÓN — cambia aquí las escenas, fondos y audios
+     =========================================================
+     fade      -> duración del fundido visual al entrar (segundos)
+                  pequeño = brusco, grande = suave
+     audioFade -> segundos que tarda el audio en subir de volumen
+                  (0 = entra de golpe)
+     action    -> 'play'   : reproduce (si estaba pausado, SIGUE donde se quedó)
+                  'restart': empieza desde el principio
+     efecto    -> 'fade' (fundido) o 'llamada' (entra deslizándose, tipo llamada)
+     sfx       -> sonido corto que suena una sola vez al entrar (opcional)
+  ========================================================= */
+  const ESCENAS = [
+    {
+      id: "musica",
+      etiqueta: "Atisa TV",
+      bg: "assets/atisa-tv-principal.png",
+      sonido: "musica",
+      action: "play",
+      efecto: "fade",
+      fade: 1.8,
+      audioFade: 1.5,
+      zoom: true,
+      nieve: true,
+    },
+    {
+      id: "llamada",
+      etiqueta: "Llamada de Teams",
+      bg: "assets/llamada-teams.png",
+      sonido: "llamada",      // suena en bucle hasta que "respondes" (avanzas)
+      action: "restart",
+      efecto: "llamada",      // entra deslizándose, como una llamada de verdad
+      fade: 0.6,
+      audioFade: 0,
+    },
+    {
+      id: "sala",
+      etiqueta: "La sala",
+      bg: "assets/img-grok.jpg",
+      sonido: null,           // sin música: aquí hablas tú
+      action: "play",
+      efecto: "fade",
+      fade: 0.35,
+      audioFade: 0,
+    },
+    {
+      id: "musica-vuelta",
+      etiqueta: "Atisa TV",
+      bg: "assets/atisa-tv-principal.png",
+      sonido: "musica",
+      action: "play",         // reanuda la canción donde se quedó
+      sfx: "colgar",          // sonido de colgar al salir de la llamada
+      efecto: "fade",
+      fade: 1.8,
+      audioFade: 1.5,
+      zoom: true,
+      nieve: true,
+    },
+    {
+      id: "outlook",
+      etiqueta: "Notificación de Outlook",
+      bg: "assets/atisa-tv-principal.png",
+      sonido: "musica",
+      action: "play",
+      sfx: "notificacion",
+      efecto: "fade",
+      fade: 0.4,
+      audioFade: 0,
+      zoom: true,
+      nieve: true,
+    },
+    {
+      id: "loteria",
+      etiqueta: "Lotería en vivo",
+      bg: "assets/loteria.png",
+      sonido: null,           // en el directo NO suena la música
+      action: "play",
+      efecto: "correo",       // el correo se abre, funde a negro y aparece el directo
+      fade: 0.6,
+      audioFade: 0,
+    },
+    {
+      id: "redobles",
+      etiqueta: "Lotería en vivo",
+      bg: "assets/loteria.png",
+      sonido: null,
+      action: "play",
+      sfx: "redobles",        // primer clic en la lotería: suena el redoble
+      efecto: "fade",
+      fade: 0.4,
+      audioFade: 0,
+    },
+    {
+      id: "musica-final",
+      etiqueta: "Atisa TV",
+      bg: "assets/atisa-tv-principal.png",
+      sonido: "musica",
+      action: "play",
+      sfx: "aplausos",        // segundo clic: aplausos + vuelta a Atisa TV
+      vol: 1.0,               // la música vuelve más alta
+      efecto: "fade",
+      fade: 1.0,
+      audioFade: 1.0,
+      zoom: true,
+      nieve: true,
+    },
+    {
+      id: "baile",
+      etiqueta: "Baile",
+      bg: "assets/fondo-baile.png",   // póster mientras carga el vídeo
+      video: "assets/baile.mp4",      // vídeo real del baile (se reproduce)
+      sonido: null,                   // el audio lo pone el propio vídeo
+      action: "play",
+      efecto: "telon",        // el telón se abre para dar paso al baile
+      fade: 1.0,
+      audioFade: 0,
+      zoom: false,
+    },
+    {
+      id: "cierre",
+      etiqueta: "Atisa TV · Cierre",
+      bg: "assets/atisa-tv-principal.png",
+      sonido: "musica",
+      action: "play",
+      sfx: "aplausos",        // aplausos reales al máximo
+      efecto: "telon",        // vuelve a Atisa TV con el telón
+      fade: 1.0,
+      audioFade: 1.0,
+      zoom: true,
+      nieve: true,
+    },
+    {
+      id: "its-time",
+      etiqueta: "It's Time · Mariah Carey",
+      bg: "assets/atisa-tv-principal.png",
+      sonido: "itsTime",
+      action: "restart",
+      efecto: "fade",
+      fade: 1.0,
+      audioFade: 1.2,
+      fadeSalida: 1.2,   // Last Christmas se desvanece mientras entra It's Time
+      zoom: true,
+      nieve: true,
+    },
+  ];
+
+  /* Audios compartidos (la música se reutiliza para poder reanudarla) */
+  const AUDIOS = {
+    musica:  { src: "assets/musica.mp3",  loop: true, vol: 0.75 },
+    llamada: { src: "assets/llamada.mp3", loop: true, vol: 0.9 },
+    loteria: { src: "assets/loteria.mp3", loop: true, vol: 0.8 },
+    baile:   { src: "assets/baile.mp3",   loop: true, vol: 1.0 },
+    itsTime: { src: "assets/its-time.mp3", loop: true, vol: 1.0 },
+  };
+
+  /* Efectos de sonido (suenan una sola vez al entrar en la escena) */
+  const SFX = {
+    colgar: "assets/colgar.mp3",
+    notificacion: "assets/notificacion.mp3",
+    redobles: "assets/redobles.mp3",
+    // aplausos del cierre, al máximo volumen
+    aplausos: { src: "assets/aplausos.mp3", vol: 1.0 },
+  };
+
+  /* =========================================================
+     LÓGICA (no hace falta tocar lo de abajo)
+     ========================================================= */
+  const PLAYERS = {};
+  for (const k in AUDIOS) {
+    const a = AUDIOS[k];
+    const el = new Audio(a.src);
+    el.loop = a.loop;
+    el.preload = "auto";
+    el.volume = 0;
+    PLAYERS[k] = { el, vol: a.vol };
+  }
+
+  const contEscenas = document.getElementById("escenas");
+  const VIDEOS = {};
+  const nodos = ESCENAS.map((esc) => {
+    const sec = document.createElement("section");
+    sec.className = "escena";
+    sec.dataset.id = esc.id;
+    if (esc.zoom) sec.classList.add("zoom");
+    if (esc.video) {
+      // escena con vídeo real: se reproduce (no es una imagen fija)
+      const vid = document.createElement("video");
+      vid.className = "bg-video";
+      vid.src = esc.video;
+      if (esc.bg) vid.poster = esc.bg;
+      vid.loop = esc.videoLoop !== false;
+      vid.playsInline = true;
+      vid.setAttribute("playsinline", "");
+      vid.setAttribute("webkit-playsinline", "");
+      vid.preload = "auto";
+      vid.volume = 1;
+      sec.appendChild(vid);
+      VIDEOS[esc.id] = vid;
+    } else {
+      const bg = document.createElement("div");
+      bg.className = "bg";
+      bg.style.backgroundImage = `url("${esc.bg}")`;
+      sec.appendChild(bg);
+    }
+    contEscenas.appendChild(sec);
+    return sec;
+  });
+
+  const contador = document.getElementById("contador");
+  const overlay = document.getElementById("overlay");
+
+  let actual = -1;
+  let enTransicion = false;
+
+  function fadeVolumen(el, objetivo, dur, alTerminar) {
+    if (window.gsap) {
+      gsap.killTweensOf(el);
+      gsap.to(el, {
+        volume: objetivo,
+        duration: dur,
+        ease: "power1.out",
+        onComplete: alTerminar,
+      });
+    } else {
+      el.volume = objetivo;
+      if (alTerminar) alTerminar();
+    }
+  }
+
+  function reproducir(clave, action, audioFade, vol) {
+    const p = PLAYERS[clave];
+    const v = vol !== undefined ? vol : p.vol;
+    if (action === "restart") {
+      p.el.currentTime = 0;
+      p.el.volume = audioFade > 0 ? 0 : v;
+      p.el.play();
+      if (audioFade > 0) fadeVolumen(p.el, v, audioFade);
+    } else { // play -> reanuda
+      if (p.el.paused) {
+        p.el.volume = audioFade > 0 ? 0 : v;
+        p.el.play();
+        if (audioFade > 0) fadeVolumen(p.el, v, audioFade);
+      } else {
+        // ya estaba sonando: ajusta el volumen si cambió
+        fadeVolumen(p.el, v, 0.4);
+      }
+    }
+  }
+
+  function detener(clave) {
+    // pausa sin resetear -> permite reanudar la música donde se quedó
+    PLAYERS[clave].el.pause();
+  }
+
+  function reproducirSfx(clave) {
+    if (!clave || !SFX[clave]) return;
+    const def = SFX[clave];
+    const src = typeof def === "string" ? def : def.src;
+    const vol = typeof def === "string" ? 0.9 : (def.vol !== undefined ? def.vol : 0.9);
+    const a = new Audio(src);
+    a.volume = vol;
+    a.play();
+  }
+
+  function controlarVideos(i) {
+    const esc = ESCENAS[i];
+    for (const id in VIDEOS) {
+      const v = VIDEOS[id];
+      if (esc.id === id) {
+        // entra la escena del vídeo: desde el principio y a sonar
+        try { v.currentTime = 0; } catch (e) {}
+        v.volume = 1;
+        const p = v.play();
+        if (p && p.catch) p.catch(() => {});
+      } else if (!v.paused) {
+        v.pause();
+      }
+    }
+  }
+
+  function aplicarAudio(i, opciones) {
+    const esc = ESCENAS[i];
+    const opts = opciones || {};
+    const fadeSalida = opts.fadeSalida || 0;
+    for (const k in PLAYERS) {
+      if (k === esc.sonido) {
+        reproducir(k, esc.action, esc.audioFade, esc.vol);
+      } else if (fadeSalida > 0 && !PLAYERS[k].el.paused) {
+        // crossfade: la música anterior se desvanece, no se corta
+        const p = PLAYERS[k];
+        fadeVolumen(p.el, 0, fadeSalida, () => {
+          p.el.pause();
+          p.el.volume = p.vol;
+        });
+      } else {
+        detener(k);
+      }
+    }
+    if (!opts.sinVideo) controlarVideos(i);
+    if (!opts.sinSfx) reproducirSfx(esc.sfx);
+    if (esc.sfx2) setTimeout(() => reproducirSfx(esc.sfx2), esc.sfxDelay || 1200);
+  }
+
+  function actualizarOverlays(i) {
+    const esc = ESCENAS[i];
+    const id = esc.id;
+    document.getElementById("teamsHeader").classList.toggle("visible", id === "sala");
+    document.getElementById("outlookNotif").classList.toggle("visible", id === "outlook");
+    document.getElementById("liveBadge").classList.toggle("visible", id === "loteria" || id === "redobles");
+    // la nieve solo cae en las escenas marcadas con nieve: true
+    setNieve(!!esc.nieve);
+  }
+
+  function transicionTelon(i) {
+    enTransicion = true;
+    const izq = document.getElementById("telonIzq");
+    const der = document.getElementById("telonDer");
+    document.body.classList.add("telon-visible");
+
+    gsap.set(izq, { xPercent: 0 });
+    gsap.set(der, { xPercent: 0 });
+
+    // la música que estuviera sonando (Last Christmas) se desvanece
+    // durante el cierre del telón, sin cortarse de golpe
+    for (const k in PLAYERS) {
+      if (k === ESCENAS[i].sonido) continue;
+      const p = PLAYERS[k];
+      if (!p.el.paused) {
+        fadeVolumen(p.el, 0, 0.9, () => {
+          p.el.pause();
+          p.el.volume = p.vol; // lista para cuando vuelva a sonar
+        });
+      }
+    }
+
+    const tl = gsap.timeline();
+    // 1) se CIERRA el telón (los dos paneles se juntan al centro)
+    tl.to(izq, { xPercent: 100, duration: 0.9, ease: "sine.inOut" }, 0)
+      .to(der, { xPercent: -100, duration: 0.9, ease: "sine.inOut" }, 0)
+      .add(() => {
+        // 2) cambiamos de escena con el telón cerrado
+        nodos.forEach((n, idx) => {
+          n.style.opacity = idx === i ? 1 : 0;
+          n.style.visibility = idx === i ? "visible" : "hidden";
+          n.style.zIndex = 1;
+          n.classList.toggle("activa", idx === i);
+        });
+        // si la escena nueva no es de vídeo, cortamos el vídeo al cerrar
+        if (!ESCENAS[i].video) {
+          for (const id in VIDEOS) VIDEOS[id].pause();
+        }
+        aplicarAudio(i, { sinVideo: true, sinSfx: true }); // música de la escena
+        actual = i;
+        contador.textContent = (i + 1) + " / " + ESCENAS.length;
+        actualizarOverlays(i);
+      })
+      // 3) se ABRE el telón hacia los lados y se descubre la escena
+      .to(izq, { xPercent: 0, duration: 1.1, ease: "sine.inOut" }, "+=0.35")
+      .to(der, { xPercent: 0, duration: 1.1, ease: "sine.inOut" }, "<")
+      .add(() => {
+        // al abrirse: arranca el vídeo y suena el efecto de la escena
+        // (p.ej. los aplausos del cierre al máximo)
+        controlarVideos(i);
+        reproducirSfx(ESCENAS[i].sfx);
+      }, "<")
+      .add(() => {
+        enTransicion = false;
+        document.body.classList.remove("telon-visible");
+      });
+  }
+
+  function transicionCorreo(i) {
+    enTransicion = true;
+    const notif = document.getElementById("outlookNotif");
+    const negro = document.getElementById("pantallaNegra");
+    const esc = ESCENAS[i];
+    const desdeOutlook = actual >= 0 && ESCENAS[actual].id === "outlook";
+
+    // la música se desvanece durante la transición
+    for (const k in PLAYERS) {
+      if (k === esc.sonido) continue;
+      const p = PLAYERS[k];
+      if (!p.el.paused) {
+        fadeVolumen(p.el, 0, 0.9, () => {
+          p.el.pause();
+          p.el.volume = p.vol;
+        });
+      }
+    }
+
+    // cambia a la escena nueva (siempre con la pantalla en negro)
+    const cambiar = () => {
+      nodos.forEach((n, idx) => {
+        n.style.opacity = idx === i ? 1 : 0;
+        n.style.visibility = idx === i ? "visible" : "hidden";
+        n.style.zIndex = 1;
+        n.classList.toggle("activa", idx === i);
+      });
+      aplicarAudio(i);
+      actual = i;
+      contador.textContent = (i + 1) + " / " + ESCENAS.length;
+      actualizarOverlays(i);
+    };
+
+    const tl = gsap.timeline();
+
+    if (desdeOutlook) {
+      // 1) el correo se "abre" con un leve zoom mientras todo se apaga a NEGRO
+      //    (sin pestaña blanca ni rectángulo a pantalla completa)
+      gsap.set(notif, { transition: "none" });
+      tl.to(notif, {
+        scale: 1.12,
+        opacity: 0,
+        duration: 0.6,
+        ease: "power2.inOut",
+      }, 0)
+        .to(negro, { opacity: 1, duration: 0.7, ease: "power1.inOut" }, 0)
+        // 2) con la pantalla en negro, entra la lotería
+        .add(cambiar)
+        .add(() => {
+          // el correo vuelve a su sitio para futuras visitas
+          gsap.set(notif, { clearProps: "transform,opacity,transition" });
+        })
+        // 3) se va el negro y la lotería entra como un directo: zoom suave
+        .to(negro, { opacity: 0, duration: 1.3, ease: "power1.inOut" }, "+=0.5")
+        .add(() => {
+          const bg = nodos[i].querySelector(".bg");
+          if (bg) gsap.fromTo(bg, { scale: 1.08 }, { scale: 1, duration: 1.5, ease: "power2.out" });
+        }, "<");
+    } else {
+      // sin correo visible: solo fundido a negro y aparición
+      tl.to(negro, { opacity: 1, duration: 0.35, ease: "power1.inOut" })
+        .add(cambiar)
+        .to(negro, { opacity: 0, duration: 0.9, ease: "power1.inOut" }, "+=0.45");
+    }
+
+    tl.add(() => { enTransicion = false; });
+  }
+
+  function irA(i) {
+    if (i < 0 || i >= ESCENAS.length || enTransicion || i === actual) return;
+
+    // transición especial: telón
+    if (ESCENAS[i].efecto === "telon" && window.gsap) {
+      transicionTelon(i);
+      return;
+    }
+
+    // transición especial: el correo se abre y funde a negro
+    if (ESCENAS[i].efecto === "correo" && window.gsap) {
+      transicionCorreo(i);
+      return;
+    }
+
+    enTransicion = true;
+
+    const entrante = nodos[i];
+    const esc = ESCENAS[i];
+
+    // audio
+    aplicarAudio(i, { fadeSalida: esc.fadeSalida });
+
+    // visual
+    entrante.style.zIndex = 2;
+    entrante.style.visibility = "visible";
+    entrante.classList.add("activa");
+
+    const finalizar = () => {
+      nodos.forEach((n, idx) => {
+        if (idx !== i) {
+          n.style.opacity = 0;
+          n.style.visibility = "hidden";
+          n.style.zIndex = 1;
+          n.classList.remove("activa");
+        }
+      });
+      entrante.style.zIndex = 1;
+      enTransicion = false;
+    };
+
+    if (window.gsap) {
+      if (esc.efecto === "llamada") {
+        // entra deslizándose desde abajo, como una llamada de verdad
+        entrante.style.opacity = 1;
+        gsap.fromTo(entrante, { yPercent: 100 }, {
+          yPercent: 0,
+          duration: esc.fade,
+          ease: "power3.out",
+          onComplete: finalizar,
+        });
+      } else {
+        gsap.fromTo(entrante, { opacity: 0 }, {
+          opacity: 1,
+          duration: esc.fade,
+          ease: "power1.out",
+          onComplete: finalizar,
+        });
+      }
+    } else {
+      entrante.style.opacity = 1;
+      finalizar();
+    }
+
+    actual = i;
+    contador.textContent = (i + 1) + " / " + ESCENAS.length;
+    actualizarOverlays(i);
+  }
+
+  function siguiente() { irA(actual + 1); }
+  function anterior() { irA(actual - 1); }
+
+  function empezar() {
+    overlay.style.display = "none";
+    irA(0);
+  }
+
+  /* ---- eventos ---- */
+  overlay.addEventListener("click", empezar);
+
+  document.addEventListener("keydown", (e) => {
+    if (overlay.style.display !== "none") {
+      if (e.key === "Escape") return;
+      empezar();
+      return;
+    }
+    const k = e.key;
+    if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter", "n", "N"].includes(k)) {
+      e.preventDefault(); siguiente();
+    } else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace", "p", "P"].includes(k)) {
+      e.preventDefault(); anterior();
+    } else if (k === "Home") { e.preventDefault(); irA(0); }
+    else if (k === "End") { e.preventDefault(); irA(ESCENAS.length - 1); }
+  });
+
+  // clic en cualquier parte avanza (excepto en el HUD)
+  document.addEventListener("click", (e) => {
+    if (overlay.style.display !== "none") return;
+    if (e.target.closest("#hud")) return;
+    siguiente();
+  });
+
+  // deslizar en pantalla táctil
+  let x0 = null, y0 = null;
+  document.addEventListener("touchstart", (e) => {
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener("touchend", (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    const dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) siguiente(); else anterior();
+    }
+    x0 = null; y0 = null;
+  }, { passive: true });
+
+  // botón Colgar de la cabecera de Teams: cuelga y vuelve a Atisa TV
+  document.getElementById("btnColgar").addEventListener("click", (e) => { e.stopPropagation(); siguiente(); });
+
+  /* ---- nieve ---- */
+  const canvasNieve = document.getElementById("nieve");
+  const ctxNieve = canvasNieve.getContext("2d");
+  let nieveActiva = false;
+  let copos = [];
+  function redimensionarNieve() {
+    canvasNieve.width = window.innerWidth;
+    canvasNieve.height = window.innerHeight;
+  }
+  window.addEventListener("resize", redimensionarNieve);
+  function crearCopos(n) {
+    copos = Array.from({ length: n }, () => ({
+      x: Math.random() * canvasNieve.width,
+      y: Math.random() * canvasNieve.height,
+      r: Math.random() * 2.6 + 0.8,
+      v: Math.random() * 1.1 + 0.4,
+      d: Math.random() * 0.5 + 0.15,
+    }));
+  }
+  function tickNieve() {
+    if (!nieveActiva) return;
+    ctxNieve.clearRect(0, 0, canvasNieve.width, canvasNieve.height);
+    ctxNieve.fillStyle = "rgba(255,255,255,0.85)";
+    for (const c of copos) {
+      c.y += c.v;
+      c.x += Math.sin(c.y / 45) * c.d;
+      if (c.y > canvasNieve.height + 5) { c.y = -5; c.x = Math.random() * canvasNieve.width; }
+      ctxNieve.beginPath();
+      ctxNieve.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      ctxNieve.fill();
+    }
+    requestAnimationFrame(tickNieve);
+  }
+  function setNieve(on) {
+    if (on === nieveActiva) return;
+    nieveActiva = on;
+    canvasNieve.style.display = on ? "block" : "none";
+    if (on) {
+      redimensionarNieve();
+      crearCopos(Math.floor(canvasNieve.width / 9));
+      tickNieve();
+    }
+  }
+  redimensionarNieve();
+
+  // pre-cargar audios
+  for (const k in PLAYERS) PLAYERS[k].el.load();
+  for (const k in SFX) {
+    const def = SFX[k];
+    const a = new Audio(typeof def === "string" ? def : def.src);
+    a.preload = "auto";
+    a.load();
+  }
+  contador.textContent = "1 / " + ESCENAS.length;
+  </script>
+</body>
+</html>

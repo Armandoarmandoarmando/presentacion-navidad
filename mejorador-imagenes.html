@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mejorador de Imágenes · Fiesta de Navidad</title>
+<style>
+  :root {
+    --rojo: #c0392b;
+    --rojo-oscuro: #922b21;
+    --verde: #1e8449;
+    --verde-oscuro: #145a32;
+    --dorado: #d4a017;
+    --dorado-claro: #f1c40f;
+    --fondo: #fdf6ec;
+    --tarjeta: #ffffff;
+    --texto: #2c3e50;
+    --texto-suave: #7f8c8d;
+    --borde: #e7dcc8;
+    --sombra: 0 8px 30px rgba(120, 40, 30, 0.12);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(212,160,23,0.10), transparent 40%),
+      radial-gradient(circle at 85% 0%, rgba(30,132,73,0.12), transparent 40%),
+      var(--fondo);
+    color: var(--texto);
+    min-height: 100vh;
+  }
+
+  /* Nieve decorativa */
+  .nieve {
+    position: fixed;
+    top: -10px;
+    color: rgba(255,255,255,0.9);
+    font-size: 18px;
+    pointer-events: none;
+    z-index: 0;
+    animation: caer linear infinite;
+    text-shadow: 0 0 4px rgba(0,0,0,0.15);
+  }
+  @keyframes caer {
+    0%   { transform: translateY(-10vh) rotate(0deg); opacity: 0.9; }
+    100% { transform: translateY(110vh) rotate(360deg); opacity: 0.2; }
+  }
+
+  header {
+    position: relative;
+    z-index: 1;
+    background: linear-gradient(135deg, var(--rojo-oscuro), var(--rojo) 45%, var(--verde-oscuro));
+    color: #fff;
+    padding: 30px 24px 34px;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 2rem;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  header p {
+    margin: 10px 0 0;
+    opacity: 0.92;
+    font-size: 1.02rem;
+  }
+  header .badge {
+    display: inline-block;
+    margin-top: 14px;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+  }
+
+  .contenedor {
+    position: relative;
+    z-index: 1;
+    max-width: 1240px;
+    margin: -10px auto 40px;
+    padding: 0 16px;
+  }
+
+  /* Zona de carga */
+  .dropzone {
+    background: var(--tarjeta);
+    border: 3px dashed var(--dorado);
+    border-radius: 16px;
+    padding: 34px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: var(--sombra);
+    margin-bottom: 18px;
+  }
+  .dropzone:hover, .dropzone.arrastrando {
+    border-color: var(--rojo);
+    background: #fff9ee;
+    transform: translateY(-2px);
+  }
+  .dropzone .icono { font-size: 2.6rem; }
+  .dropzone strong { display: block; margin-top: 8px; font-size: 1.1rem; }
+  .dropzone span { color: var(--texto-suave); font-size: 0.9rem; }
+
+  .layout {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    align-items: stretch;
+  }
+  .layout > .preview { order: -1; }
+
+  .controles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 2px 28px;
+  }
+
+  .panel {
+    background: var(--tarjeta);
+    border-radius: 16px;
+    box-shadow: var(--sombra);
+    padding: 18px;
+  }
+  .panel h2 {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+    color: var(--rojo-oscuro);
+  }
+  .panel .subtitulo { margin: 0 0 14px; color: var(--texto-suave); font-size: 0.82rem; }
+
+  /* Controles */
+  .control { margin-bottom: 16px; }
+  .control .fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 4px;
+  }
+  .control label { font-size: 0.9rem; font-weight: 600; }
+  .control output {
+    font-size: 0.85rem;
+    color: var(--verde-oscuro);
+    font-weight: 700;
+    background: #eef7f0;
+    padding: 1px 8px;
+    border-radius: 8px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--verde);
+    cursor: pointer;
+  }
+
+  .botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  button, a.btn {
+    font: inherit;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  a.btn { text-decoration: none; }
+  button:hover, a.btn:hover { transform: translateY(-1px); }
+  button:active, a.btn:active { transform: translateY(0); }
+  .btn-primario { background: var(--verde); color: #fff; }
+  .btn-primario:hover { background: var(--verde-oscuro); }
+  .btn-dorado { background: var(--dorado); color: #fff; }
+  .btn-dorado:hover { background: #b8860b; }
+  .btn-secundario { background: #f2f2f2; color: var(--texto); }
+  .btn-secundario:hover { background: #e6e6e6; }
+  .btn-peligro { background: #fff0f0; color: var(--rojo); }
+  .btn-peligro:hover { background: #ffe0e0; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  select {
+    font: inherit;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--borde);
+    background: #fff;
+  }
+
+  /* Miniaturas */
+  .miniaturas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .mini {
+    position: relative;
+    border: 3px solid transparent;
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    background: #f4efe6;
+    aspect-ratio: 1;
+    transition: border 0.15s ease, transform 0.15s ease;
+  }
+  .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mini:hover { transform: translateY(-2px); }
+  .mini.activa { border-color: var(--verde); }
+  .mini .quitar {
+    position: absolute;
+    top: 4px; right: 4px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    border: none;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mini .quitar:hover { background: var(--rojo); }
+  .mini .nombre {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(0,0,0,0.55);
+    color: #fff;
+    font-size: 0.68rem;
+    padding: 3px 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Vista previa */
+  .preview {
+    background: var(--tarjeta);
+    border-radius: 16px;
+    box-shadow: var(--sombra);
+    padding: 18px;
+    min-height: 300px;
+  }
+  .preview .encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .preview .encabezado h2 { margin: 0; font-size: 1.05rem; color: var(--rojo-oscuro); }
+  .dims { color: var(--texto-suave); font-size: 0.82rem; }
+
+  .vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--texto-suave);
+    min-height: 260px;
+    text-align: center;
+    gap: 8px;
+  }
+  .vacio .emoji { font-size: 3rem; }
+
+  .comparar {
+    position: relative;
+    margin: 0 auto;
+    border-radius: 12px;
+    overflow: hidden;
+    background: repeating-conic-gradient(#ececec 0% 25%, #fff 0% 50%) 0 0 / 20px 20px;
+    user-select: none;
+    touch-action: none;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+  }
+  .comparar img {
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    display: block;
+  }
+  .comparar .antes {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 calc(100% - var(--pos, 50%)) 0 0);
+  }
+  .comparar .divisor {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: var(--pos, 50%);
+    width: 2px;
+    background: #fff;
+    box-shadow: 0 0 6px rgba(0,0,0,0.5);
+    transform: translateX(-1px);
+    pointer-events: none;
+  }
+  .comparar .asa {
+    position: absolute;
+    top: 50%;
+    left: var(--pos, 50%);
+    transform: translate(-50%, -50%);
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--rojo);
+    display: flex; align-items: center; justify-content: center;
+    cursor: ew-resize;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+    font-size: 1rem;
+    z-index: 2;
+  }
+  .comparar .etiqueta {
+    position: absolute;
+    top: 10px;
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    font-size: 0.72rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.4px;
+  }
+  .comparar .etiqueta.izq { left: 10px; background: rgba(150, 60, 40, 0.92); }
+  .comparar .etiqueta.der { right: 10px; background: rgba(30, 132, 73, 0.94); }
+
+  .spinner {
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-weight: 600;
+    color: var(--verde-oscuro);
+    z-index: 3;
+  }
+  .spinner .rueda {
+    width: 22px; height: 22px;
+    border: 3px solid var(--verde);
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: girar 0.8s linear infinite;
+  }
+  @keyframes girar { to { transform: rotate(360deg); } }
+
+  .oculto { display: none !important; }
+
+  .pie { text-align: center; color: var(--texto-suave); font-size: 0.8rem; margin: 8px 0 0; }
+
+  /* Visor a pantalla completa */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 12, 16, 0.94);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.45);
+    flex-wrap: wrap;
+  }
+  .modal-bar .titulo {
+    font-weight: 600;
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .modal-controles { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .modal-controles button {
+    background: #fff;
+    color: #222;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+  }
+  .modal-controles .zoom-val {
+    color: #ddd;
+    font-size: 0.82rem;
+    min-width: 52px;
+    text-align: center;
+  }
+  .modal-vista {
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    padding: 12px;
+  }
+  .modal-inner { margin: auto; }
+  .comparar-zoom {
+    width: 100%;
+    height: 100%;
+    background: repeating-conic-gradient(#2c2c2c 0% 25%, #383838 0% 50%) 0 0 / 20px 20px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .comparar-zoom img { object-fit: fill; }
+</style>
+</head>
+<body>
+
+  <header>
+    <h1>🎄 Mejorador de Imágenes</h1>
+    <p>Mejora la calidad de tus fotos para la presentación de Navidad</p>
+    <span class="badge">🔒 100% local · sin conexión · tus imágenes no salen de tu ordenador</span>
+  </header>
+
+  <div class="contenedor">
+    <div class="dropzone" id="dropzone">
+      <div class="icono">🖼️</div>
+      <strong>Arrastra tus imágenes aquí</strong>
+      <span>o haz clic para seleccionarlas (JPG, PNG, WEBP, GIF…)</span>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" multiple hidden>
+
+    <div class="miniaturas" id="miniaturas"></div>
+
+    <div class="layout">
+      <!-- Panel de controles -->
+      <div class="panel">
+        <h2>Ajustes de mejora</h2>
+        <p class="subtitulo">Los cambios se aplican a la imagen seleccionada</p>
+
+        <div class="controles-grid">
+        <div class="control">
+          <div class="fila"><label for="escala">🔍 Aumentar resolución</label><output id="escalaVal">2×</output></div>
+          <input type="range" id="escala" min="1" max="4" step="0.5" value="2">
+        </div>
+
+        <div class="control">
+          <div class="fila"><label for="ruido">🌫️ Quitar ruido / grano</label><output id="ruidoVal">Medio</output></div>
+          <input type="range" id="ruido" min="0" max="100" step="1" value="34">
+        </div>
+
+        <div class="control">
+          <div class="fila"><label for="nitidez">✨ Enfocar / nitidez</label><output id="nitidezVal">Media</output></div>
+          <input type="range" id="nitidez" min="0" max="100" step="1" value="45">
+        </div>
+
+        <div class="control">
+          <div class="fila"><label for="brillo">☀️ Brillo</label><output id="brilloVal">0</output></div>
+          <input type="range" id="brillo" min="-100" max="100" step="1" value="0">
+        </div>
+
+        <div class="control">
+          <div class="fila"><label for="contraste">◐ Contraste</label><output id="contrasteVal">0</output></div>
+          <input type="range" id="contraste" min="-100" max="100" step="1" value="0">
+        </div>
+
+        <div class="control">
+          <div class="fila"><label for="saturacion">🎨 Saturación</label><output id="saturacionVal">0</output></div>
+          <input type="range" id="saturacion" min="-100" max="100" step="1" value="0">
+        </div>
+        </div>
+
+        <div class="botones">
+          <button class="btn-secundario" id="btnReset">↺ Restablecer</button>
+          <button class="btn-peligro" id="btnLimpiar">🗑️ Limpiar todo</button>
+        </div>
+      </div>
+
+      <!-- Mejora con IA online -->
+      <div class="panel">
+        <h2>✨ Mejora con IA (online)</h2>
+        <p class="subtitulo">Más potente que los filtros locales: reconstruye detalle real</p>
+        <div class="botones" style="justify-content: center;">
+          <a class="btn btn-dorado" href="https://www.upscale.media/" target="_blank" rel="noopener">⬆️ Upscale.media · gratis</a>
+          <a class="btn btn-dorado" href="https://waifu2x.udp.jp/" target="_blank" rel="noopener">🎌 Waifu2x · gratis + quita ruido</a>
+          <a class="btn btn-dorado" href="https://clipdrop.co/image-upscaler" target="_blank" rel="noopener">🪄 Clipdrop · 20 al día (2×)</a>
+          <a class="btn btn-secundario" href="https://upscayl.org/" target="_blank" rel="noopener">💻 Upscayl · app gratis sin límites</a>
+        </div>
+        <p class="pie" style="margin-top:10px;">Descarga la imagen de abajo, súbela en uno de estos sitios y, si quieres, vuelve a traerla aquí para ajustar color o nitidez.</p>
+      </div>
+
+      <!-- Vista previa -->
+      <div class="preview">
+        <div class="encabezado">
+          <h2 id="tituloVista">Vista previa</h2>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="dims" id="dims"></span>
+            <button class="btn-secundario" id="btnAmpliar" style="padding:7px 11px;font-size:0.82rem;">🔍 Ver píxeles (100%)</button>
+          </div>
+        </div>
+
+        <div class="vacio" id="vacio">
+          <div class="emoji">🎁</div>
+          <div>Carga una imagen y pulsa sobre ella para empezar a mejorarla</div>
+        </div>
+
+        <div class="comparar oculto" id="comparar">
+          <img id="imgDespues" alt="Imagen mejorada">
+          <div class="antes"><img id="imgAntes" alt="Imagen original"></div>
+          <div class="divisor"></div>
+          <div class="asa" id="asa" title="Arrastra para comparar">⇄</div>
+          <span class="etiqueta izq">ANTES</span>
+          <span class="etiqueta der">DESPUÉS</span>
+          <div class="spinner oculto" id="spinner">
+            <div class="rueda"></div> Procesando…
+          </div>
+        </div>
+
+        <div class="botones" style="margin-top:14px; justify-content:center;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;color:var(--texto-suave);">
+            Formato
+            <select id="formato">
+              <option value="png">PNG (mejor calidad)</option>
+              <option value="jpg">JPG (más ligero)</option>
+            </select>
+          </label>
+          <button class="btn-primario" id="btnDescargar">⬇️ Descargar esta imagen</button>
+          <button class="btn-dorado" id="btnDescargarTodas">📦 Descargar todas (ZIP)</button>
+        </div>
+        <p class="pie">Consejo: para la presentación usa PNG si la foto se ve pixelada al agrandarla.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visor a pantalla completa -->
+  <div class="modal oculto" id="modal">
+    <div class="modal-bar">
+      <span class="titulo" id="modalTitulo"></span>
+      <div class="modal-controles">
+        <button id="zoomMenos" title="Alejar">−</button>
+        <span class="zoom-val" id="zoomVal">100%</span>
+        <button id="zoomMas" title="Acercar">+</button>
+        <button id="zoom100">100%</button>
+        <button id="zoomAjustar">Ajustar</button>
+        <button id="modalCerrar">✕ Cerrar</button>
+      </div>
+    </div>
+    <div class="modal-vista" id="modalVista">
+      <div class="modal-inner" id="modalInner">
+        <div class="comparar comparar-zoom" id="compararZoom">
+          <img id="modalDespues" alt="Imagen mejorada">
+          <div class="antes"><img id="modalAntes" alt="Imagen original"></div>
+          <div class="divisor"></div>
+          <div class="asa" id="asaZoom" title="Arrastra para comparar">⇄</div>
+          <span class="etiqueta izq">ANTES</span>
+          <span class="etiqueta der">DESPUÉS</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------------- Estado ----------------
+  const MAX_DIM = 8000; // límite de resolución de salida
+  const imagenes = [];      // { id, file, nombre, canvas, url, ancho, alto }
+  let seleccionada = null;  // id
+  let urlDespues = null;    // objectURL de la imagen "después"
+
+  // ---------------- Referencias DOM ----------------
+  const $ = (id) => document.getElementById(id);
+  const dropzone = $('dropzone'), fileInput = $('fileInput');
+  const contMini = $('miniaturas');
+  const comparar = $('comparar'), vacio = $('vacio');
+  const imgAntes = $('imgAntes'), imgDespues = $('imgDespues');
+  const spinner = $('spinner'), dims = $('dims'), tituloVista = $('tituloVista');
+  const asa = $('asa');
+  const modal = $('modal'), modalVista = $('modalVista'), modalInner = $('modalInner');
+  const compararZoom = $('compararZoom'), asaZoom = $('asaZoom');
+  const modalAntes = $('modalAntes'), modalDespues = $('modalDespues');
+  const modalTitulo = $('modalTitulo'), zoomVal = $('zoomVal');
+  let tamDespues = { w: 0, h: 0 };
+  let zoomModal = 1;
+
+  const sliders = {
+    escala: $('escala'), ruido: $('ruido'), nitidez: $('nitidez'),
+    brillo: $('brillo'), contraste: $('contraste'), saturacion: $('saturacion')
+  };
+  const outputs = {
+    escala: $('escalaVal'), ruido: $('ruidoVal'), nitidez: $('nitidezVal'),
+    brillo: $('brilloVal'), contraste: $('contrasteVal'), saturacion: $('saturacionVal')
+  };
+
+  // ---------------- Nieve decorativa ----------------
+  (function nieve() {
+    const copos = ['❄', '❅', '❆', '✦'];
+    for (let i = 0; i < 22; i++) {
+      const s = document.createElement('span');
+      s.className = 'nieve';
+      s.textContent = copos[Math.floor(Math.random() * copos.length)];
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.fontSize = (12 + Math.random() * 14) + 'px';
+      s.style.animationDuration = (9 + Math.random() * 12) + 's';
+      s.style.animationDelay = (-Math.random() * 20) + 's';
+      document.body.appendChild(s);
+    }
+  })();
+
+  // ---------------- Utilidades ----------------
+  function leerConfig() {
+    return {
+      escala: parseFloat(sliders.escala.value),
+      ruido: parseInt(sliders.ruido.value, 10),
+      nitidez: parseInt(sliders.nitidez.value, 10),
+      brillo: parseInt(sliders.brillo.value, 10),
+      contraste: parseInt(sliders.contraste.value, 10),
+      saturacion: parseInt(sliders.saturacion.value, 10)
+    };
+  }
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  function cargarImagen(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img, 0, 0);
+        resolve({ canvas: c, url, ancho: img.naturalWidth, alto: img.naturalHeight });
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('No se pudo leer ' + file.name)); };
+      img.src = url;
+    });
+  }
+
+  function nombreBase(nombre) {
+    const i = nombre.lastIndexOf('.');
+    return i > 0 ? nombre.slice(0, i) : nombre;
+  }
+
+  // ---------------- Procesado de imagen ----------------
+
+  // Remuestreo progresivo en pasos de 2× para máxima calidad
+  function redimensionar(fuente, w, h) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(fuente, 0, 0, w, h);
+    return c;
+  }
+
+  function aumentarResolucion(fuente, escala) {
+    let tw = Math.round(fuente.width * escala);
+    let th = Math.round(fuente.height * escala);
+    const ratio = MAX_DIM / Math.max(tw, th);
+    if (ratio < 1) { tw = Math.round(tw * ratio); th = Math.round(th * ratio); }
+    if (tw === fuente.width && th === fuente.height) return fuente;
+    let actual = fuente;
+    while (actual.width * 2 <= tw && actual.height * 2 <= th) {
+      actual = redimensionar(actual, actual.width * 2, actual.height * 2);
+    }
+    if (actual.width !== tw || actual.height !== th) {
+      actual = redimensionar(actual, tw, th);
+    }
+    return actual;
+  }
+
+  // Filtro de mediana (elimina grano / ruido de impulso)
+  function medianaCanvas(canvas, pasadas) {
+    for (let p = 0; p < pasadas; p++) {
+      const w = canvas.width, h = canvas.height;
+      const ctx = canvas.getContext('2d');
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data, out = new Uint8ClampedArray(d.length);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const r = [], g = [], b = [];
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const xx = x + dx, yy = y + dy;
+              if (xx >= 0 && xx < w && yy >= 0 && yy < h) {
+                const i = (yy * w + xx) * 4;
+                r.push(d[i]); g.push(d[i + 1]); b.push(d[i + 2]);
+              }
+            }
+          }
+          const oi = (y * w + x) * 4;
+          out[oi]     = mediana(r);
+          out[oi + 1] = mediana(g);
+          out[oi + 2] = mediana(b);
+          out[oi + 3] = d[oi + 3];
+        }
+      }
+      img.data.set(out);
+      ctx.putImageData(img, 0, 0);
+    }
+    return canvas;
+  }
+
+  function mediana(a) {
+    // ordenación por inserción para arreglos pequeños (9 elementos)
+    for (let i = 1; i < a.length; i++) {
+      const v = a[i]; let j = i - 1;
+      while (j >= 0 && a[j] > v) { a[j + 1] = a[j]; j--; }
+      a[j + 1] = v;
+    }
+    return a[(a.length - 1) >> 1];
+  }
+
+  // Máscara de enfoque (unsharp mask)
+  function enfoqueCanvas(canvas, cantidad) {
+    if (cantidad <= 0) return canvas;
+    const w = canvas.width, h = canvas.height;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    const suavizado = new Uint8ClampedArray(d.length);
+    // desenfoque 3x3
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx, yy = y + dy;
+            if (xx >= 0 && xx < w && yy >= 0 && yy < h) {
+              const i = (yy * w + xx) * 4;
+              r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+            }
+          }
+        }
+        const oi = (y * w + x) * 4;
+        suavizado[oi] = r / n; suavizado[oi + 1] = g / n; suavizado[oi + 2] = b / n;
+      }
+    }
+    // combinar: original + cantidad * (original - suavizado)
+    for (let i = 0; i < d.length; i += 4) {
+      d[i]     = clamp(d[i]     + cantidad * (d[i]     - suavizado[i]), 0, 255);
+      d[i + 1] = clamp(d[i + 1] + cantidad * (d[i + 1] - suavizado[i + 1]), 0, 255);
+      d[i + 2] = clamp(d[i + 2] + cantidad * (d[i + 2] - suavizado[i + 2]), 0, 255);
+    }
+    ctx.putImageData(img, 0, 0);
+    return canvas;
+  }
+
+  // Brillo / contraste / saturación mediante filtros nativos (GPU)
+  function colorCanvas(canvas, cfg) {
+    const filtros = [];
+    if (cfg.brillo !== 0) filtros.push('brightness(' + (1 + cfg.brillo / 100) + ')');
+    if (cfg.contraste !== 0) filtros.push('contrast(' + (1 + cfg.contraste / 100) + ')');
+    if (cfg.saturacion !== 0) filtros.push('saturate(' + (1 + cfg.saturacion / 100) + ')');
+    if (!filtros.length) return canvas;
+    const c = document.createElement('canvas');
+    c.width = canvas.width; c.height = canvas.height;
+    const ctx = c.getContext('2d');
+    ctx.filter = filtros.join(' ');
+    ctx.drawImage(canvas, 0, 0);
+    return c;
+  }
+
+  function mejorar(fuente, cfg) {
+    let canvas = aumentarResolucion(fuente, cfg.escala);
+    const pasadas = Math.round(cfg.ruido / 33.4);
+    if (pasadas > 0) canvas = medianaCanvas(canvas, pasadas);
+    const cantidad = cfg.nitidez / 100 * 1.5;
+    if (cantidad > 0) canvas = enfoqueCanvas(canvas, cantidad);
+    canvas = colorCanvas(canvas, cfg);
+    return canvas;
+  }
+
+  // ---------------- UI: carga de archivos ----------------
+  function agregarArchivos(files) {
+    const lista = Array.from(files).filter(f => f.type.startsWith('image/'));
+    if (!lista.length) return;
+    lista.forEach(async (file) => {
+      try {
+        const res = await cargarImagen(file);
+        const item = {
+          id: Date.now() + Math.random().toString(36).slice(2),
+          file, nombre: file.name,
+          canvas: res.canvas, url: res.url,
+          ancho: res.ancho, alto: res.alto
+        };
+        imagenes.push(item);
+        renderMiniaturas();
+        seleccionar(item.id);
+      } catch (e) {
+        alert(e.message || 'Error al cargar la imagen');
+      }
+    });
+  }
+
+  dropzone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => { agregarArchivos(fileInput.files); fileInput.value = ''; });
+
+  ['dragenter', 'dragover'].forEach(ev => dropzone.addEventListener(ev, (e) => {
+    e.preventDefault(); dropzone.classList.add('arrastrando');
+  }));
+  ['dragleave', 'drop'].forEach(ev => dropzone.addEventListener(ev, (e) => {
+    e.preventDefault(); dropzone.classList.remove('arrastrando');
+  }));
+  dropzone.addEventListener('drop', (e) => {
+    if (e.dataTransfer && e.dataTransfer.files.length) agregarArchivos(e.dataTransfer.files);
+  });
+  // Permitir soltar en cualquier parte
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => { e.preventDefault(); });
+
+  // ---------------- Miniaturas ----------------
+  function renderMiniaturas() {
+    contMini.innerHTML = '';
+    imagenes.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'mini' + (item.id === seleccionada ? ' activa' : '');
+      div.title = item.nombre;
+      const img = document.createElement('img');
+      img.src = item.url;
+      img.alt = item.nombre;
+      div.appendChild(img);
+
+      const quitar = document.createElement('button');
+      quitar.className = 'quitar';
+      quitar.textContent = '×';
+      quitar.title = 'Quitar';
+      quitar.addEventListener('click', (e) => {
+        e.stopPropagation();
+        quitarImagen(item.id);
+      });
+      div.appendChild(quitar);
+
+      const nombre = document.createElement('div');
+      nombre.className = 'nombre';
+      nombre.textContent = item.nombre;
+      div.appendChild(nombre);
+
+      div.addEventListener('click', () => seleccionar(item.id));
+      contMini.appendChild(div);
+    });
+  }
+
+  function quitarImagen(id) {
+    const i = imagenes.findIndex(x => x.id === id);
+    if (i < 0) return;
+    const item = imagenes[i];
+    URL.revokeObjectURL(item.url);
+    imagenes.splice(i, 1);
+    if (seleccionada === id) {
+      seleccionada = imagenes.length ? imagenes[Math.max(0, i - 1)].id : null;
+    }
+    renderMiniaturas();
+    if (seleccionada) seleccionar(seleccionada);
+    else mostrarVacio();
+  }
+
+  // ---------------- Selección y vista previa ----------------
+  function seleccionar(id) {
+    seleccionada = id;
+    renderMiniaturas();
+    const item = imagenes.find(x => x.id === id);
+    if (!item) { mostrarVacio(); return; }
+    vacio.classList.add('oculto');
+    comparar.classList.remove('oculto');
+    tituloVista.textContent = item.nombre;
+    imgAntes.src = item.url;
+    const cfg = leerConfig();
+    dims.textContent = item.ancho + ' × ' + item.alto + 'px  →  ' +
+      Math.round(item.ancho * cfg.escala) + ' × ' + Math.round(item.alto * cfg.escala) + 'px';
+    procesar();
+  }
+
+  function mostrarVacio() {
+    vacio.classList.remove('oculto');
+    comparar.classList.add('oculto');
+    tituloVista.textContent = 'Vista previa';
+    dims.textContent = '';
+    if (urlDespues) { URL.revokeObjectURL(urlDespues); urlDespues = null; }
+  }
+
+  let temporizador = null;
+  function programarProcesado() {
+    clearTimeout(temporizador);
+    temporizador = setTimeout(procesar, 300);
+  }
+
+  async function procesar() {
+    const item = imagenes.find(x => x.id === seleccionada);
+    if (!item) return;
+    spinner.classList.remove('oculto');
+    // dejar pintar el spinner
+    await new Promise(r => setTimeout(r, 30));
+    try {
+      const cfg = leerConfig();
+      const canvas = mejorar(item.canvas, cfg);
+      tamDespues = { w: canvas.width, h: canvas.height };
+      ajustarPreview();
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+      if (urlDespues) URL.revokeObjectURL(urlDespues);
+      urlDespues = URL.createObjectURL(blob);
+      imgDespues.src = urlDespues;
+      dims.textContent = item.ancho + ' × ' + item.alto + 'px  →  ' +
+        canvas.width + ' × ' + canvas.height + 'px';
+      // si el visor grande está abierto, se actualiza en vivo
+      if (!modal.classList.contains('oculto')) {
+        modalAntes.src = item.url;
+        modalDespues.src = urlDespues;
+        aplicarZoom();
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      spinner.classList.add('oculto');
+    }
+  }
+
+  // ---------------- Slider de comparación (antes/después) ----------------
+  function vincularComparador(caja, manija) {
+    let arrastrando = false;
+    function setPos(p) {
+      p = clamp(p, 0, 100);
+      caja.style.setProperty('--pos', p + '%');
+    }
+    manija.addEventListener('pointerdown', (e) => {
+      arrastrando = true;
+      manija.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    caja.addEventListener('pointermove', (e) => {
+      if (!arrastrando) return;
+      const r = caja.getBoundingClientRect();
+      setPos((e.clientX - r.left) / r.width * 100);
+    });
+    ['pointerup', 'pointercancel'].forEach(ev =>
+      manija.addEventListener(ev, () => { arrastrando = false; })
+    );
+    caja.addEventListener('click', (e) => {
+      if (e.target === manija) return;
+      const r = caja.getBoundingClientRect();
+      setPos((e.clientX - r.left) / r.width * 100);
+    });
+    return setPos;
+  }
+  const setPosComparar = vincularComparador(comparar, asa);
+  setPosComparar(50);
+  const setPosZoom = vincularComparador(compararZoom, asaZoom);
+  setPosZoom(50);
+
+  // Ajusta el comparador principal para que la imagen se vea GRANDE por defecto
+  function ajustarPreview() {
+    if (!tamDespues.w || !tamDespues.h) return;
+    const previewEl = document.querySelector('.preview');
+    const maxW = previewEl ? previewEl.clientWidth - 40 : 960;
+    const maxH = Math.round(window.innerHeight * 0.74);
+    const esc = Math.min(maxW / tamDespues.w, maxH / tamDespues.h, 4);
+    comparar.style.width = Math.max(1, Math.round(tamDespues.w * esc)) + 'px';
+    comparar.style.height = Math.max(1, Math.round(tamDespues.h * esc)) + 'px';
+  }
+
+  // ---------------- Visor a pantalla completa ----------------
+  function aplicarZoom() {
+    const Z = zoomModal;
+    modalInner.style.width = Math.max(1, Math.round(tamDespues.w * Z)) + 'px';
+    modalInner.style.height = Math.max(1, Math.round(tamDespues.h * Z)) + 'px';
+    zoomVal.textContent = Math.round(Z * 100) + '%';
+  }
+
+  function ajustarZoom() {
+    if (!tamDespues.w || !tamDespues.h) return;
+    const vw = modalVista.clientWidth - 24;
+    const vh = modalVista.clientHeight - 24;
+    zoomModal = Math.min(vw / tamDespues.w, vh / tamDespues.h);
+    aplicarZoom();
+  }
+
+  function abrirModal(al100) {
+    const item = itemSeleccionado();
+    if (!item) { alert('Selecciona primero una imagen.'); return; }
+    if (!urlDespues) { procesar().then(() => abrirModal(al100)); return; }
+    modalTitulo.textContent = item.nombre;
+    modalAntes.src = item.url;
+    modalDespues.src = urlDespues;
+    modal.classList.remove('oculto');
+    document.body.style.overflow = 'hidden';
+    setPosZoom(50);
+    requestAnimationFrame(() => {
+      if (al100) { zoomModal = 1; aplicarZoom(); }
+      else ajustarZoom();
+    });
+  }
+
+  function cerrarModal() {
+    modal.classList.add('oculto');
+    document.body.style.overflow = '';
+  }
+
+  $('btnAmpliar').addEventListener('click', () => abrirModal(true));
+  $('modalCerrar').addEventListener('click', cerrarModal);
+  modalVista.addEventListener('click', (e) => { if (e.target === modalVista) cerrarModal(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.classList.contains('oculto')) cerrarModal();
+  });
+
+  $('zoomMas').addEventListener('click', () => { zoomModal = clamp(zoomModal * 1.25, 0.1, 8); aplicarZoom(); });
+  $('zoomMenos').addEventListener('click', () => { zoomModal = clamp(zoomModal / 1.25, 0.1, 8); aplicarZoom(); });
+  $('zoom100').addEventListener('click', () => { zoomModal = 1; aplicarZoom(); });
+  $('zoomAjustar').addEventListener('click', ajustarZoom);
+  window.addEventListener('resize', ajustarPreview);
+
+  // ---------------- Controles ----------------
+  const etiquetasRuido = ['Apagado', 'Bajo', 'Medio', 'Alto'];
+  const etiquetasNitidez = ['Apagado', 'Suave', 'Media', 'Alta', 'Máxima'];
+
+  function actualizarEtiquetas() {
+    outputs.escala.textContent = parseFloat(sliders.escala.value).toFixed(1).replace('.0', '') + '×';
+    const r = Math.round(parseInt(sliders.ruido.value, 10) / 33.4);
+    outputs.ruido.textContent = etiquetasRuido[clamp(r, 0, 3)];
+    const n = Math.round(parseInt(sliders.nitidez.value, 10) / 25);
+    outputs.nitidez.textContent = etiquetasNitidez[clamp(n, 0, 4)];
+    outputs.brillo.textContent = (parseInt(sliders.brillo.value, 10) > 0 ? '+' : '') + sliders.brillo.value;
+    outputs.contraste.textContent = (parseInt(sliders.contraste.value, 10) > 0 ? '+' : '') + sliders.contraste.value;
+    outputs.saturacion.textContent = (parseInt(sliders.saturacion.value, 10) > 0 ? '+' : '') + sliders.saturacion.value;
+  }
+
+  Object.values(sliders).forEach(sl => {
+    sl.addEventListener('input', () => {
+      actualizarEtiquetas();
+      programarProcesado();
+    });
+  });
+  actualizarEtiquetas();
+
+  $('btnReset').addEventListener('click', () => {
+    sliders.escala.value = 2;
+    sliders.ruido.value = 34;
+    sliders.nitidez.value = 45;
+    sliders.brillo.value = 0;
+    sliders.contraste.value = 0;
+    sliders.saturacion.value = 0;
+    actualizarEtiquetas();
+    programarProcesado();
+  });
+
+  $('btnLimpiar').addEventListener('click', () => {
+    if (!imagenes.length) return;
+    if (!confirm('¿Quitar todas las imágenes?')) return;
+    imagenes.forEach(i => URL.revokeObjectURL(i.url));
+    imagenes.length = 0;
+    seleccionada = null;
+    renderMiniaturas();
+    mostrarVacio();
+  });
+
+  // ---------------- Descarga ----------------
+  function canvasABytes(canvas, formato) {
+    return new Promise(resolve => {
+      const mime = formato === 'jpg' ? 'image/jpeg' : 'image/png';
+      canvas.toBlob(async blob => {
+        const buf = await blob.arrayBuffer();
+        resolve(new Uint8Array(buf));
+      }, mime, 0.95);
+    });
+  }
+
+  function descargarBlob(blob, nombre) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nombre;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  function itemSeleccionado() {
+    return imagenes.find(x => x.id === seleccionada);
+  }
+
+  $('btnDescargar').addEventListener('click', async () => {
+    const item = itemSeleccionado();
+    if (!item) { alert('Selecciona primero una imagen.'); return; }
+    const formato = $('formato').value;
+    const ext = formato === 'jpg' ? 'jpg' : 'png';
+    const cfg = leerConfig();
+    const canvas = mejorar(item.canvas, cfg);
+    const bytes = await canvasABytes(canvas, formato);
+    descargarBlob(new Blob([bytes], { type: formato === 'jpg' ? 'image/jpeg' : 'image/png' }),
+      nombreBase(item.nombre) + '-mejorada.' + ext);
+  });
+
+  // --- Descarga todas en un ZIP (método STORE, sin compresión) ---
+  function crc32(buf) {
+    let tabla = crc32.tabla;
+    if (!tabla) {
+      tabla = crc32.tabla = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        tabla[n] = c >>> 0;
+      }
+    }
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < buf.length; i++) crc = tabla[(crc ^ buf[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function construirZip(archivos) {
+    const enc = new TextEncoder();
+    const partes = [];
+    const central = [];
+    let offset = 0;
+    for (const f of archivos) {
+      const nombre = enc.encode(f.nombre);
+      const crc = crc32(f.datos);
+
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true);
+      local.setUint16(4, 20, true);
+      local.setUint16(8, 0, true);  // método 0 (STORE)
+      local.setUint32(14, crc, true);
+      local.setUint32(18, f.datos.length, true);
+      local.setUint32(22, f.datos.length, true);
+      local.setUint16(26, nombre.length, true);
+      partes.push(local.buffer, nombre, f.datos);
+
+      const cd = new DataView(new ArrayBuffer(46));
+      cd.setUint32(0, 0x02014b50, true);
+      cd.setUint16(4, 20, true);
+      cd.setUint16(6, 20, true);
+      cd.setUint16(8, 0, true);
+      cd.setUint16(10, 0, true);
+      cd.setUint32(16, crc, true);
+      cd.setUint32(20, f.datos.length, true);
+      cd.setUint32(24, f.datos.length, true);
+      cd.setUint16(28, nombre.length, true);
+      cd.setUint32(42, offset, true);
+      central.push({ header: cd.buffer, nombre });
+
+      offset += 30 + nombre.length + f.datos.length;
+    }
+    const inicioCentral = offset;
+    let tamCentral = 0;
+    for (const c of central) {
+      partes.push(c.header, c.nombre);
+      tamCentral += 46 + c.nombre.length;
+    }
+    const fin = new DataView(new ArrayBuffer(22));
+    fin.setUint32(0, 0x06054b50, true);
+    fin.setUint16(8, central.length, true);
+    fin.setUint16(10, central.length, true);
+    fin.setUint32(12, tamCentral, true);
+    fin.setUint32(16, inicioCentral, true);
+    partes.push(fin.buffer);
+    return new Blob(partes, { type: 'application/zip' });
+  }
+
+  $('btnDescargarTodas').addEventListener('click', async () => {
+    if (!imagenes.length) { alert('No hay imágenes para descargar.'); return; }
+    const btn = $('btnDescargarTodas');
+    const formato = $('formato').value;
+    const ext = formato === 'jpg' ? 'jpg' : 'png';
+    const cfg = leerConfig();
+    btn.disabled = true;
+    const archivos = [];
+    try {
+      for (let i = 0; i < imagenes.length; i++) {
+        const item = imagenes[i];
+        btn.textContent = '📦 Procesando ' + (i + 1) + ' / ' + imagenes.length + '…';
+        await new Promise(r => setTimeout(r, 20));
+        const canvas = mejorar(item.canvas, cfg);
+        const datos = await canvasABytes(canvas, formato);
+        archivos.push({ nombre: nombreBase(item.nombre) + '-mejorada.' + ext, datos });
+      }
+      btn.textContent = '📦 Generando ZIP…';
+      const zip = construirZip(archivos);
+      descargarBlob(zip, 'imagenes-mejoradas.zip');
+    } catch (e) {
+      console.error(e);
+      alert('Ocurrió un error al procesar las imágenes.');
+    } finally {
+      btn.textContent = '📦 Descargar todas (ZIP)';
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

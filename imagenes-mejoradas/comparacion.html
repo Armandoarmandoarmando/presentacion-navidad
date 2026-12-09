@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Comparación real · IA local</title>
+<style>
+  body { font-family: "Segoe UI", sans-serif; background:#111; color:#eee; margin:0; padding:24px; }
+  h1 { margin:0 0 6px; }
+  p.sub { color:#aaa; margin:0 0 20px; }
+  .fila { display:flex; gap:16px; margin-bottom:24px; flex-wrap:wrap; }
+  .col { flex:1; min-width:320px; }
+  .col h2 { font-size:1rem; margin:0 0 8px; }
+  .antes h2 { color:#ff8a7a; }
+  .despues h2 { color:#7be3a8; }
+  img { width:100%; display:block; border-radius:8px; background:#000; }
+  .nota { background:#1d1d1d; border-left:4px solid #d4a017; padding:12px 16px; border-radius:6px; max-width:900px; }
+</style>
+</head>
+<body>
+  <h1>ATISA TV · Original vs IA local (Real-ESRGAN)</h1>
+  <p class="sub">La imagen de la derecha tiene 16× más píxeles (5120×2880). Al verla a tamaño completo apenas se nota; la diferencia está en el detalle.</p>
+
+  <div class="fila">
+    <div class="col antes"><h2>ANTES · original (1280×720)</h2><img src="atisa-original.png"></div>
+    <div class="col despues"><h2>DESPUÉS · IA (5120×2880)</h2><img src="atisa-tv-4x.png"></div>
+  </div>
+
+  <h2>Detalle del texto (ampliado ×2)</h2>
+  <img src="comparacion-texto.png" style="max-width:100%;">
+
+  <h2 style="margin-top:24px;">Detalle del gorro y las bombillas</h2>
+  <img src="comparacion-atisa.png" style="max-width:100%;">
+
+  <p class="nota" style="margin-top:24px;">
+    <strong>Por qué en la app no veías cambios:</strong> la app usa filtros clásicos (nitidez, ruido), que mejoran poco.
+    Estas imágenes están procesadas con <strong>IA local Real-ESRGAN</strong>, que reconstruye detalle real.
+    Al ver la imagen entera ajustada a la pantalla, ambas se reducen al mismo tamaño y parecen iguales;
+    la mejora se aprecia al <strong>proyectar en grande</strong> o al <strong>hacer zoom</strong>.
+  </p>
+</body>
+</html>
