@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Fiesta de Navidad</title>
+<link rel="stylesheet" href="mando.css" />
 <style>
   :root {
     --hud-color: rgba(255, 255, 255, 0.55);
@@ -194,6 +195,7 @@
 </style>
 </head>
 <body>
+  <div id="presentacion">
   <div id="escenas"></div>
   <canvas id="nieve"></canvas>
 
@@ -205,6 +207,14 @@
 
   <div id="hud">
     <div id="contador"></div>
+    <div id="mando-pantalla" hidden>
+      <div id="mando-panel" hidden>
+        <p id="mando-pantalla-estado" role="status"></p>
+        <p><output id="mando-codigo" aria-label="Código de emparejamiento"></output></p>
+        <button id="mando-cerrar" type="button" hidden>Cerrar sesión</button>
+      </div>
+      <button id="mando-abrir" type="button" aria-controls="mando-panel" aria-expanded="false">Mando móvil</button>
+    </div>
   </div>
 
   <!-- Cabecera estilo Teams (solo visible en la sala) -->
@@ -243,8 +253,45 @@
 
   <!-- Pantalla negra para transiciones -->
   <div id="pantallaNegra"></div>
+  </div>
+
+  <main id="mando" hidden>
+    <header>
+      <h1>Mando de la presentación</h1>
+      <p id="mando-estado" role="status">Abre «Mando móvil» en el ordenador para ver el código.</p>
+    </header>
+    <form id="mando-formulario">
+      <label for="mando-entrada">Código de la pantalla</label>
+      <div class="mando-fila">
+        <input id="mando-entrada" type="text" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" required />
+        <button id="mando-conectar" type="submit">Conectar</button>
+      </div>
+    </form>
+
+    <section aria-label="Diapositiva actual y navegación">
+      <div id="mando-preview">
+        <img id="mando-imagen" alt="" hidden />
+        <p id="mando-escena-actual">Diapositiva actual</p>
+      </div>
+      <div class="mando-controles">
+        <button id="mando-anterior" type="button" disabled>← Anterior</button>
+        <button id="mando-siguiente" type="button" disabled>Siguiente →</button>
+        <button id="mando-silencio" type="button" aria-pressed="false" disabled>Silenciar música</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="mando-titulo-efectos">
+      <h2 id="mando-titulo-efectos">Efectos de sonido</h2>
+      <div id="mando-efectos"></div>
+    </section>
+    <section aria-labelledby="mando-titulo-diapos">
+      <h2 id="mando-titulo-diapos">Diapositivas</h2>
+      <div id="mando-diapos"></div>
+    </section>
+  </main>
 
   <script src="lib/gsap.min.js"></script>
+  <script src="mando.js"></script>
   <script>
   /* =========================================================
      CONFIGURACIÓN — cambia aquí las escenas, fondos y audios
@@ -405,6 +452,7 @@
 
   /* Efectos de sonido (suenan una sola vez al entrar en la escena) */
   const SFX = {
+    llamada: { src: AUDIOS.llamada.src, vol: AUDIOS.llamada.vol },
     colgar: "assets/colgar.mp3",
     notificacion: "assets/notificacion.mp3",
     redobles: "assets/redobles.mp3",
@@ -415,6 +463,10 @@
   /* =========================================================
      LÓGICA (no hace falta tocar lo de abajo)
      ========================================================= */
+  if (Mando.esMovil()) Mando.iniciarMovil(ESCENAS);
+  else iniciarPresentacion();
+
+  function iniciarPresentacion() {
   const PLAYERS = {};
   for (const k in AUDIOS) {
     const a = AUDIOS[k];
@@ -785,6 +837,7 @@
   overlay.addEventListener("click", empezar);
 
   document.addEventListener("keydown", (e) => {
+    if (e.target.closest?.("#mando-pantalla")) return;
     if (overlay.style.display !== "none") {
       if (e.key === "Escape") return;
       empezar();
@@ -880,6 +933,29 @@
     a.load();
   }
   contador.textContent = "1 / " + ESCENAS.length;
+
+  Mando.iniciarPantalla(
+    () => ({
+      scene: actual,
+      canMute: Boolean(AUDIOS[escenaAudio?.sonido]?.fondo),
+      muted: musicaSilenciada,
+      transitioning: enTransicion,
+    }),
+    ({ type, value }) => {
+      if (type === "effect") {
+        reproducirSfx(value);
+      } else if (type === "mute") {
+        if (value === actual) alternarMusica();
+      } else {
+        if (enTransicion) return false;
+        if (type === "next") siguiente();
+        else if (type === "previous") anterior();
+        else if (type === "scene") irA(value);
+      }
+      return true;
+    }
+  );
+  }
   </script>
 </body>
 </html>

@@ -1,0 +1,108 @@
+[hidden] { display: none !important; }
+
+#mando-pantalla {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  max-width: min(320px, calc(100vw - 36px));
+  pointer-events: auto;
+  color: #fff;
+  font-size: 14px;
+}
+
+#mando-pantalla button, #mando button {
+  font: inherit;
+  cursor: pointer;
+  color: #fff;
+  border: 1px solid #554753;
+  border-radius: 10px;
+  background: #302530;
+  padding: 8px 14px;
+}
+
+#mando-panel {
+  margin-bottom: 8px;
+  padding: 14px;
+  border: 1px solid #554753;
+  border-radius: 12px;
+  background: #221923;
+}
+
+#mando-panel p { margin-bottom: 8px; }
+#mando-codigo { display: block; font-size: 24px; letter-spacing: .14em; }
+
+body.modo-mando {
+  overflow: auto;
+  cursor: auto;
+  -webkit-user-select: auto;
+  user-select: auto;
+  color: #faf4f9;
+  background: #171117;
+}
+
+#mando {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: 18px max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+
+#mando h1 { font-size: 24px; }
+#mando h2 { font-size: 17px; margin-bottom: 8px; }
+#mando header, #mando section, #mando-formulario { margin-bottom: 16px; }
+#mando-estado { margin-top: 5px; color: #d3bfd0; font-size: 14px; }
+#mando-formulario label { display: block; margin-bottom: 6px; }
+#mando .mando-fila { display: flex; gap: 8px; }
+#mando input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  border: 1px solid #70586c;
+  border-radius: 10px;
+  background: #221923;
+  padding: 10px 12px;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  text-transform: uppercase;
+}
+#mando button { min-height: 44px; }
+#mando button:disabled { opacity: .46; cursor: default; }
+#mando button:focus-visible, #mando input:focus-visible,
+#mando-pantalla button:focus-visible { outline: 2px solid #ead3e6; outline-offset: 3px; }
+#mando button[aria-pressed="true"], #mando button[aria-current="true"] {
+  background: #763256;
+  border-color: #df8cb8;
+}
+#mando-preview {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #251b24;
+  margin-bottom: 12px;
+}
+#mando-preview img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+#mando-escena-actual { padding: 8px 12px; font-size: 14px; }
+.mando-controles, #mando-efectos, #mando-diapos {
+  display: grid;
+  gap: 8px;
+}
+.mando-controles, #mando-efectos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#mando-silencio { grid-column: 1 / -1; }
+#mando-diapos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#mando-diapos button {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  padding: 0 0 7px;
+  font-size: 12px;
+}
+#mando-diapos img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+#mando-diapos span { padding: 0 6px; }
