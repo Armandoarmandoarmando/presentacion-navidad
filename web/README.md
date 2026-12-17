@@ -15,11 +15,11 @@ En pantallas táctiles que muestran la presentación, también puedes deslizar a
 
 ## Mando móvil
 
-1. Abre la presentación en el ordenador, pulsa «Comenzar» y luego «Mando móvil».
-2. Abre la misma URL en el teléfono e introduce el código que muestra el ordenador.
-3. Usa los botones de navegación, toca una diapositiva para ir a ella o lanza un efecto. «Silenciar música» usa el mismo fundido de 0,5 s que la tecla M.
+1. Abre la presentación en el ordenador y escanea el QR de la pantalla inicial con el teléfono. El enlace vincula el mando automáticamente y el QR desaparece.
+2. Pulsa «Comenzar» en el ordenador.
+3. Usa los botones de navegación, toca una diapositiva para ir a ella o lanza un efecto desde el teléfono. «Silenciar música» usa el mismo fundido de 0,5 s que la tecla M.
 
-El móvil muestra la diapositiva actual y sus controles. El audio suena en el ordenador. La sesión caduca a las cuatro horas o al pulsar «Cerrar sesión» en el ordenador.
+El móvil muestra la diapositiva actual, las miniaturas y los controles. El audio suena en el ordenador. La sesión termina al cerrar la presentación o caduca a las cuatro horas.
 
 Para activar el mando en Vercel, vincula una base de Upstash Redis al proyecto y despliega desde la raíz del repositorio. La función `/api/mando` utiliza `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` en producción. También admite los nombres `KV_REST_API_URL` y `KV_REST_API_TOKEN` de la integración anterior. Guarda el token únicamente en las variables de entorno de Vercel.
 

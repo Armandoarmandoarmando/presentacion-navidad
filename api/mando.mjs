@@ -34,6 +34,7 @@ end
 local online = now - room.updated < 8000
 if action == 'command' then
   if not online then return '{"error":"offline"}' end
+  if room.state.scene < 0 then return '{"error":"waiting"}' end
   if #room.commands >= 32 then return '{"error":"busy"}' end
   room.seq = room.seq + 1
   data.command.id = room.seq
@@ -60,7 +61,7 @@ async function redis(command) {
 }
 
 function isState(state) {
-  return state && Number.isInteger(state.scene) && state.scene >= 0 && state.scene < 100
+  return state && Number.isInteger(state.scene) && state.scene >= -1 && state.scene < 100
     && typeof state.canMute === 'boolean' && typeof state.muted === 'boolean'
     && typeof state.transitioning === 'boolean';
 }
@@ -129,7 +130,7 @@ export default async function handler(req, res) {
     const raw = await redis(['EVAL', UPDATE_ROOM, 1, `mando:v1:${code}`, action, JSON.stringify(data), now]);
     const result = JSON.parse(raw);
     if (action === 'screen' && !result.error && !Array.isArray(result.commands)) result.commands = [];
-    const statuses = { expired: 404, offline: 409, busy: 429 };
+    const statuses = { expired: 404, offline: 409, waiting: 409, busy: 429 };
     return res.status(statuses[result.error] || 200).json(result);
   } catch {
     return res.status(503).json({ error: 'unavailable' });

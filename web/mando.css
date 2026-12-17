@@ -1,16 +1,17 @@
 [hidden] { display: none !important; }
 
-#mando-pantalla {
+#mando-qr {
   position: absolute;
-  left: 18px;
-  bottom: 18px;
-  max-width: min(320px, calc(100vw - 36px));
-  pointer-events: auto;
-  color: #fff;
-  font-size: 14px;
+  right: clamp(16px, 3vw, 36px);
+  bottom: clamp(16px, 3vh, 36px);
+  width: clamp(132px, 15vw, 180px);
+  height: auto;
+  border-radius: 6px;
+  image-rendering: pixelated;
+  cursor: default;
 }
 
-#mando-pantalla button, #mando button {
+#mando button {
   font: inherit;
   cursor: pointer;
   color: #fff;
@@ -19,17 +20,6 @@
   background: #302530;
   padding: 8px 14px;
 }
-
-#mando-panel {
-  margin-bottom: 8px;
-  padding: 14px;
-  border: 1px solid #554753;
-  border-radius: 12px;
-  background: #221923;
-}
-
-#mando-panel p { margin-bottom: 8px; }
-#mando-codigo { display: block; font-size: 24px; letter-spacing: .14em; }
 
 body.modo-mando {
   overflow: auto;
@@ -48,27 +38,11 @@ body.modo-mando {
 
 #mando h1 { font-size: 24px; }
 #mando h2 { font-size: 17px; margin-bottom: 8px; }
-#mando header, #mando section, #mando-formulario { margin-bottom: 16px; }
+#mando header, #mando section { margin-bottom: 16px; }
 #mando-estado { margin-top: 5px; color: #d3bfd0; font-size: 14px; }
-#mando-formulario label { display: block; margin-bottom: 6px; }
-#mando .mando-fila { display: flex; gap: 8px; }
-#mando input {
-  flex: 1;
-  width: 0;
-  min-width: 0;
-  border: 1px solid #70586c;
-  border-radius: 10px;
-  background: #221923;
-  padding: 10px 12px;
-  color: inherit;
-  font: inherit;
-  font-size: 16px;
-  text-transform: uppercase;
-}
 #mando button { min-height: 44px; }
 #mando button:disabled { opacity: .46; cursor: default; }
-#mando button:focus-visible, #mando input:focus-visible,
-#mando-pantalla button:focus-visible { outline: 2px solid #ead3e6; outline-offset: 3px; }
+#mando button:focus-visible { outline: 2px solid #ead3e6; outline-offset: 3px; }
 #mando button[aria-pressed="true"], #mando button[aria-current="true"] {
   background: #763256;
   border-color: #df8cb8;

@@ -203,18 +203,11 @@
     <h1>🎄 Fiesta de Navidad</h1>
     <p>Pulsa para empezar</p>
     <div class="btn">▶ &nbsp;Comenzar</div>
+    <img id="mando-qr" alt="Código QR para vincular el mando" hidden />
   </div>
 
   <div id="hud">
     <div id="contador"></div>
-    <div id="mando-pantalla" hidden>
-      <div id="mando-panel" hidden>
-        <p id="mando-pantalla-estado" role="status"></p>
-        <p><output id="mando-codigo" aria-label="Código de emparejamiento"></output></p>
-        <button id="mando-cerrar" type="button" hidden>Cerrar sesión</button>
-      </div>
-      <button id="mando-abrir" type="button" aria-controls="mando-panel" aria-expanded="false">Mando móvil</button>
-    </div>
   </div>
 
   <!-- Cabecera estilo Teams (solo visible en la sala) -->
@@ -258,15 +251,8 @@
   <main id="mando" hidden>
     <header>
       <h1>Mando de la presentación</h1>
-      <p id="mando-estado" role="status">Abre «Mando móvil» en el ordenador para ver el código.</p>
+      <p id="mando-estado" role="status">Escanea el QR de la pantalla de inicio.</p>
     </header>
-    <form id="mando-formulario">
-      <label for="mando-entrada">Código de la pantalla</label>
-      <div class="mando-fila">
-        <input id="mando-entrada" type="text" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" required />
-        <button id="mando-conectar" type="submit">Conectar</button>
-      </div>
-    </form>
 
     <section aria-label="Diapositiva actual y navegación">
       <div id="mando-preview">
@@ -291,6 +277,7 @@
   </main>
 
   <script src="lib/gsap.min.js"></script>
+  <script src="lib/qrcode.min.js"></script>
   <script src="mando.js"></script>
   <script>
   /* =========================================================
@@ -837,7 +824,6 @@
   overlay.addEventListener("click", empezar);
 
   document.addEventListener("keydown", (e) => {
-    if (e.target.closest?.("#mando-pantalla")) return;
     if (overlay.style.display !== "none") {
       if (e.key === "Escape") return;
       empezar();

@@ -1,8 +1,9 @@
 const Mando = (() => {
   const mensajes = {
-    invalid: "Escribe el código de ocho caracteres que aparece en la pantalla.",
-    expired: "La sesión ha terminado o el código no existe.",
+    invalid: "Escanea el QR de la pantalla de inicio.",
+    expired: "La sesión ha terminado. Escanea un QR nuevo.",
     offline: "La pantalla está desconectada.",
+    waiting: "Conectado. Pulsa «Comenzar» en el ordenador.",
     busy: "Hay varias órdenes pendientes. Prueba en un momento.",
     setup: "El mando todavía no está configurado en el servidor.",
     unavailable: "No se ha podido conectar con el servidor.",
@@ -16,7 +17,9 @@ const Mando = (() => {
   };
 
   const elemento = id => document.getElementById(id);
-  const esMovil = () => matchMedia("(max-width: 760px), (pointer: coarse) and (hover: none) and (max-width: 950px)").matches;
+  const codigoDelEnlace = () => new URLSearchParams(location.hash.slice(1)).get("mando") || "";
+  const esMovil = () => Boolean(codigoDelEnlace())
+    || matchMedia("(max-width: 760px), (pointer: coarse) and (hover: none) and (max-width: 950px)").matches;
   const disponible = () => location.protocol === "https:" || location.protocol === "http:";
 
   async function peticion(datos) {
@@ -37,88 +40,59 @@ const Mando = (() => {
     return resultado;
   }
 
-  function iniciarPantalla(leerEstado, ejecutar) {
-    if (!disponible()) return;
+  async function iniciarPantalla(leerEstado, ejecutar) {
+    if (!disponible() || typeof qrcode !== "function") return;
+    const imagen = elemento("mando-qr");
+    let sesion;
+    try {
+      sesion = await peticion({ action: "create", state: leerEstado() });
+    } catch {
+      return;
+    }
 
-    const contenedor = elemento("mando-pantalla");
-    const boton = elemento("mando-abrir");
-    const panel = elemento("mando-panel");
-    const codigo = elemento("mando-codigo");
-    const estado = elemento("mando-pantalla-estado");
-    const cerrar = elemento("mando-cerrar");
-    let sesion = null;
+    const enlace = new URL(location.href);
+    enlace.hash = `mando=${sesion.code}`;
+    const qr = qrcode(0, "M");
+    qr.addData(enlace.href);
+    qr.make();
+    imagen.src = qr.createDataURL(4);
+    imagen.hidden = false;
+    imagen.addEventListener("click", event => event.stopPropagation());
+
     let ack = 0;
-    let temporizador;
+    let cerrada = false;
 
     async function consultar() {
-      const actual = sesion;
-      if (!actual) return;
+      if (cerrada) return;
       let intervalo = 1400;
       try {
-        const respuesta = await peticion({ action: "screen", ...actual, state: leerEstado(), ack });
-        if (sesion !== actual) return;
-        estado.textContent = respuesta.connected ? "Móvil conectado" : "Introduce este código en el móvil";
-        intervalo = respuesta.connected ? 650 : 1400;
+        const respuesta = await peticion({ action: "screen", ...sesion, state: leerEstado(), ack });
+        if (cerrada) return;
+        if (respuesta.connected) {
+          imagen.hidden = true;
+          elemento("contador").hidden = true;
+          intervalo = 650;
+        }
         for (const orden of respuesta.commands) {
           if (!ejecutar(orden)) break;
           ack = orden.id;
         }
       } catch (error) {
-        if (sesion !== actual) return;
-        estado.textContent = mensajes[error.message] || mensajes.unavailable;
         if (error.message === "expired") {
-          sesion = null;
-          codigo.textContent = "";
-          cerrar.hidden = true;
+          imagen.hidden = true;
+          return;
         }
       }
-      if (sesion === actual) temporizador = setTimeout(consultar, intervalo);
+      if (!cerrada) setTimeout(consultar, intervalo);
     }
 
-    boton.addEventListener("click", async () => {
-      if (sesion) {
-        panel.hidden = !panel.hidden;
-        boton.setAttribute("aria-expanded", String(!panel.hidden));
-        return;
-      }
-      panel.hidden = false;
-      boton.setAttribute("aria-expanded", "true");
-      boton.disabled = true;
-      estado.textContent = "Abriendo sesión…";
-      try {
-        sesion = await peticion({ action: "create", state: leerEstado() });
-        ack = 0;
-        codigo.textContent = sesion.code;
-        cerrar.hidden = false;
-        consultar();
-      } catch (error) {
-        estado.textContent = mensajes[error.message] || mensajes.unavailable;
-      } finally {
-        boton.disabled = false;
-      }
+    window.addEventListener("pagehide", event => {
+      if (event.persisted) return;
+      cerrada = true;
+      const datos = new Blob([JSON.stringify({ action: "close", ...sesion })], { type: "application/json" });
+      navigator.sendBeacon("/api/mando", datos);
     });
-
-    cerrar.addEventListener("click", async () => {
-      const actual = sesion;
-      if (!actual) return;
-      cerrar.disabled = true;
-      try {
-        await peticion({ action: "close", ...actual });
-        sesion = null;
-        clearTimeout(temporizador);
-        codigo.textContent = "";
-        estado.textContent = "";
-        cerrar.hidden = true;
-        panel.hidden = true;
-        boton.setAttribute("aria-expanded", "false");
-        boton.focus();
-      } catch (error) {
-        estado.textContent = mensajes[error.message] || mensajes.unavailable;
-      } finally {
-        cerrar.disabled = false;
-      }
-    });
-    contenedor.hidden = false;
+    consultar();
   }
 
   function iniciarMovil(escenas) {
@@ -126,9 +100,6 @@ const Mando = (() => {
     elemento("presentacion").hidden = true;
     elemento("mando").hidden = false;
 
-    const formulario = elemento("mando-formulario");
-    const campo = elemento("mando-entrada");
-    const conectar = elemento("mando-conectar");
     const estado = elemento("mando-estado");
     const preview = elemento("mando-imagen");
     const titulo = elemento("mando-escena-actual");
@@ -152,7 +123,7 @@ const Mando = (() => {
         } catch (error) {
           if (codigo !== sesion) return;
           estado.textContent = mensajes[error.message] || mensajes.unavailable;
-          if (error.message === "offline" || error.message === "expired") mostrar(null, false);
+          if (["offline", "expired", "waiting"].includes(error.message)) mostrar(null, false);
         }
       });
     }
@@ -202,10 +173,11 @@ const Mando = (() => {
     }
 
     function actualizar(respuesta) {
-      mostrar(respuesta.state, respuesta.online);
-      estado.textContent = respuesta.online
-        ? (respuesta.state.transitioning ? "Cambiando de diapositiva…" : "Conectado")
-        : mensajes.offline;
+      const iniciada = respuesta.state.scene >= 0;
+      mostrar(respuesta.state, respuesta.online && iniciada);
+      if (!respuesta.online) estado.textContent = mensajes.offline;
+      else if (!iniciada) estado.textContent = mensajes.waiting;
+      else estado.textContent = respuesta.state.transitioning ? "Cambiando de diapositiva…" : "Conectado";
     }
 
     async function consultar() {
@@ -226,34 +198,22 @@ const Mando = (() => {
       if (codigo === sesion) temporizador = setTimeout(consultar, 1000);
     }
 
-    formulario.addEventListener("submit", async event => {
-      event.preventDefault();
-      const nuevoCodigo = campo.value.toUpperCase().replace(/[\s-]/g, "");
-      if (nuevoCodigo === codigo) return;
+    function conectarPorQR() {
+      const nuevoCodigo = codigoDelEnlace();
+      clearTimeout(temporizador);
+      codigo = "";
+      mostrar(null, false);
       if (!/^[2-9A-HJ-NP-Z]{8}$/.test(nuevoCodigo)) {
         estado.textContent = mensajes.invalid;
         return;
       }
-      codigo = "";
-      clearTimeout(temporizador);
       activa = -1;
       preview.hidden = true;
       titulo.textContent = "Diapositiva actual";
-      mostrar(null, false);
-      conectar.disabled = true;
+      codigo = nuevoCodigo;
       estado.textContent = "Buscando la pantalla…";
-      try {
-        const respuesta = await peticion({ action: "remote", code: nuevoCodigo });
-        codigo = nuevoCodigo;
-        campo.value = codigo;
-        actualizar(respuesta);
-        temporizador = setTimeout(consultar, 1000);
-      } catch (error) {
-        estado.textContent = mensajes[error.message] || mensajes.unavailable;
-      } finally {
-        conectar.disabled = false;
-      }
-    });
+      consultar();
+    }
 
     anterior.addEventListener("click", () => enviar("previous"));
     siguiente.addEventListener("click", () => enviar("next"));
@@ -261,8 +221,10 @@ const Mando = (() => {
     mostrar(null, false);
     if (!disponible()) {
       estado.textContent = "Abre la presentación desde su dirección web para conectar el móvil.";
-      formulario.hidden = true;
+      return;
     }
+    window.addEventListener("hashchange", conectarPorQR);
+    conectarPorQR();
   }
 
   return { esMovil, iniciarMovil, iniciarPantalla };
