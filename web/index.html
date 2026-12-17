@@ -345,7 +345,6 @@
       sonido: "musica",
       action: "play",
       sfx: "aplausos",        // segundo clic: aplausos + vuelta a Atisa TV
-      vol: 1.0,               // la música vuelve más alta
       efecto: "fade",
       fade: 1.0,
       audioFade: 1.0,
@@ -392,13 +391,16 @@
     },
   ];
 
+  const VOLUMEN_MUSICA = 0.2;
+  const DURACION_MUTE = 0.5;
+
   /* Audios compartidos (la música se reutiliza para poder reanudarla) */
   const AUDIOS = {
-    musica:  { src: "assets/musica.mp3",  loop: true, vol: 0.75 },
+    musica:  { src: "assets/musica.mp3",  loop: true, vol: VOLUMEN_MUSICA, fondo: true },
     llamada: { src: "assets/llamada.mp3", loop: true, vol: 0.9 },
     loteria: { src: "assets/loteria.mp3", loop: true, vol: 0.8 },
     baile:   { src: "assets/baile.mp3",   loop: true, vol: 1.0 },
-    itsTime: { src: "assets/its-time.mp3", loop: true, vol: 1.0 },
+    itsTime: { src: "assets/its-time.mp3", loop: true, vol: 1.0, fondo: true },
   };
 
   /* Efectos de sonido (suenan una sola vez al entrar en la escena) */
@@ -459,6 +461,8 @@
 
   let actual = -1;
   let enTransicion = false;
+  let escenaAudio = null;
+  let musicaSilenciada = false;
 
   function fadeVolumen(el, objetivo, dur, alTerminar) {
     if (window.gsap) {
@@ -497,7 +501,19 @@
 
   function detener(clave) {
     // pausa sin resetear -> permite reanudar la música donde se quedó
-    PLAYERS[clave].el.pause();
+    const el = PLAYERS[clave].el;
+    if (window.gsap) gsap.killTweensOf(el);
+    el.pause();
+  }
+
+  function alternarMusica() {
+    const clave = escenaAudio?.sonido;
+    if (!AUDIOS[clave]?.fondo) return;
+
+    musicaSilenciada = !musicaSilenciada;
+    const p = PLAYERS[clave];
+    const volumen = musicaSilenciada ? 0 : (escenaAudio.vol ?? p.vol);
+    fadeVolumen(p.el, volumen, DURACION_MUTE);
   }
 
   function reproducirSfx(clave) {
@@ -528,6 +544,8 @@
 
   function aplicarAudio(i, opciones) {
     const esc = ESCENAS[i];
+    escenaAudio = esc;
+    musicaSilenciada = false;
     const opts = opciones || {};
     const fadeSalida = opts.fadeSalida || 0;
     for (const k in PLAYERS) {
@@ -687,6 +705,7 @@
 
   function irA(i) {
     if (i < 0 || i >= ESCENAS.length || enTransicion || i === actual) return;
+    escenaAudio = null;
 
     // transición especial: telón
     if (ESCENAS[i].efecto === "telon" && window.gsap) {
@@ -772,7 +791,9 @@
       return;
     }
     const k = e.key;
-    if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter", "n", "N"].includes(k)) {
+    if (k === "m" || k === "M") {
+      if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) alternarMusica();
+    } else if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter", "n", "N"].includes(k)) {
       e.preventDefault(); siguiente();
     } else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace", "p", "P"].includes(k)) {
       e.preventDefault(); anterior();
