@@ -202,7 +202,7 @@ const Mando = (() => {
           const sonando = Boolean(pantalla?.himno);
           boton.setAttribute("aria-pressed", String(sonando));
           boton.querySelector(".mando-etiqueta").textContent = sonando ? "Detener himno" : "Himno de España";
-          boton.title = "Suena 6 segundos. Vuelve a pulsar para detenerlo.";
+          boton.title = "Suena 10 segundos, con desvanecido en los últimos 2. Vuelve a pulsar para detenerlo.";
         }
       });
     }

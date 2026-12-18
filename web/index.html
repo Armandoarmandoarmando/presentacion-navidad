@@ -359,6 +359,7 @@
       videoLoop: false,
       avanzarAlTerminar: true,
       salidaVideo: true,
+      desvanecidoSalida: 3,
       sonido: null,
       action: "play",
       efecto: "correo",
@@ -487,6 +488,12 @@
       vid.preload = "auto";
       vid.volume = 1;
       if (esc.avanzarAlTerminar) {
+        // Empieza a desvanecer mientras aún quedan imagen y sonido del vídeo.
+        vid.addEventListener("timeupdate", () => {
+          if (ESCENAS[actual]?.id !== esc.id || enTransicion || vid.paused) return;
+          const restante = vid.duration - vid.currentTime;
+          if (Number.isFinite(restante) && restante > 0 && restante <= (esc.desvanecidoSalida || 3)) siguiente();
+        });
         vid.addEventListener("ended", () => {
           if (ESCENAS[actual]?.id === esc.id && !enTransicion) siguiente();
         });
@@ -563,12 +570,15 @@
     fadeVolumen(p.el, volumen, DURACION_MUTE);
   }
 
+  const DURACION_HIMNO = 10;
+  const FUNDIDO_HIMNO = 2;
   let himnoActivo = null;
   let temporizadorHimno;
 
   function detenerHimno(audio = himnoActivo) {
     if (!audio || audio !== himnoActivo) return;
     clearTimeout(temporizadorHimno);
+    if (window.gsap) gsap.killTweensOf(audio);
     audio.pause();
     audio.currentTime = 0;
     himnoActivo = null;
@@ -584,12 +594,21 @@
     himnoActivo = audio;
     audio.addEventListener("ended", () => detenerHimno(audio), { once: true });
     audio.addEventListener("error", () => detenerHimno(audio), { once: true });
+    let desvaneciendo = false;
+    function desvanecerHimno() {
+      if (himnoActivo !== audio || desvaneciendo) return;
+      desvaneciendo = true;
+      const restante = Math.max(0, Math.min(FUNDIDO_HIMNO, DURACION_HIMNO - audio.currentTime));
+      fadeVolumen(audio, 0, restante, () => detenerHimno(audio));
+    }
     audio.addEventListener("timeupdate", () => {
-      if (audio.currentTime >= 6) detenerHimno(audio);
+      if (himnoActivo !== audio) return;
+      if (audio.currentTime >= DURACION_HIMNO) detenerHimno(audio);
+      else if (audio.currentTime >= DURACION_HIMNO - FUNDIDO_HIMNO) desvanecerHimno();
     });
     audio.play().then(() => {
       if (himnoActivo !== audio) return;
-      temporizadorHimno = setTimeout(() => detenerHimno(audio), 6000);
+      temporizadorHimno = setTimeout(desvanecerHimno, (DURACION_HIMNO - FUNDIDO_HIMNO) * 1000);
     }).catch(() => detenerHimno(audio));
   }
 
@@ -786,9 +805,12 @@
     const saliente = nodos[actual];
     const video = VIDEOS[ESCENAS[actual].id];
     const entrante = nodos[i];
+    const duracion = ESCENAS[actual].desvanecidoSalida || 3;
+    const restante = video.duration - video.currentTime;
+    const salida = !video.ended && Number.isFinite(restante) && restante > 0 ? Math.min(duracion, restante) : duracion;
     const tl = gsap.timeline();
-    tl.to(saliente, { opacity: 0, duration: 0.8, ease: "power1.inOut" }, 0)
-      .to(video, { volume: 0, duration: 0.8, ease: "power1.inOut" }, 0)
+    tl.to(saliente, { opacity: 0, duration: salida, ease: "sine.inOut" }, 0)
+      .to(video, { volume: 0, duration: salida, ease: "sine.inOut" }, 0)
       .add(() => {
         video.pause();
         video.volume = 1;
@@ -806,7 +828,7 @@
         actualizarOverlays(i);
       })
       .fromTo(entrante, { opacity: 0 }, {
-        opacity: 1, duration: 0.8, ease: "power1.inOut",
+        opacity: 1, duration: 1.5, ease: "sine.inOut",
         onComplete: () => { enTransicion = false; },
       });
   }

@@ -49,6 +49,6 @@ Haz clic en la presentación para darle el foco. Las teclas AvPág/RePág, flech
 
 Si tu pasador utiliza otras teclas, abre «Ajustes del pasador» en el mando móvil y pulsa «Configurar pasador» y pulsa primero avanzar y luego retroceder. La asignación se guarda en ese navegador. Escape cancela; «Usar teclas habituales» elimina la asignación. Si no se detecta ningún botón, comprueba la conexión o el modo del dispositivo (teclado/presentación); algunos controles de volumen quedan reservados al sistema.
 
-El botón del himno reproduce un máximo de 6 segundos. Una segunda pulsación lo detiene; mientras suena indica «Detener himno».
+El botón del himno reproduce un máximo de 10 segundos, con desvanecido durante los últimos 2. Una segunda pulsación lo detiene; mientras suena indica «Detener himno».
 
-Entre Outlook y la lotería hay un vídeo sin bucle. Al terminar avanza automáticamente al sorteo; al saltarlo manualmente también desvanece imagen y sonido (0,8 s) y da entrada a la siguiente escena con otro fundido (0,8 s).
+Entre Outlook y la lotería hay un vídeo sin bucle. Durante los últimos 3 segundos desvanece imagen y sonido y avanza automáticamente al sorteo, que aparece con un fundido de 1,5 segundos. Si se salta manualmente, aplica la misma salida suave (o el tiempo restante si el vídeo está a punto de terminar).
