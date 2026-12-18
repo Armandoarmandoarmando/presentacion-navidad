@@ -9,11 +9,9 @@ const Mando = (() => {
     unavailable: "No se ha podido conectar con el servidor.",
   };
   const efectos = {
-    llamada: "Tono de Teams",
-    colgar: "Colgar",
-    notificacion: "Notificación de Outlook",
-    redobles: "Redoble",
     aplausos: "Aplausos",
+    himno: "Himno de España",
+    redobles: "Redoble",
   };
 
   const elemento = id => document.getElementById(id);
@@ -101,7 +99,10 @@ const Mando = (() => {
     elemento("mando").hidden = false;
 
     const estado = elemento("mando-estado");
-    const preview = elemento("mando-imagen");
+    function informar(texto, tipo = "pending") {
+      estado.textContent = texto;
+      estado.dataset.status = tipo;
+    }
     const titulo = elemento("mando-escena-actual");
     const anterior = elemento("mando-anterior");
     const siguiente = elemento("mando-siguiente");
@@ -122,7 +123,7 @@ const Mando = (() => {
           await peticion({ action: "command", code: sesion, command: { type, value } });
         } catch (error) {
           if (codigo !== sesion) return;
-          estado.textContent = mensajes[error.message] || mensajes.unavailable;
+          informar(mensajes[error.message] || mensajes.unavailable, "error");
           if (["offline", "expired", "waiting"].includes(error.message)) mostrar(null, false);
         }
       });
@@ -146,38 +147,54 @@ const Mando = (() => {
     const botonesEfecto = Object.entries(efectos).map(([clave, nombre]) => {
       const boton = document.createElement("button");
       boton.type = "button";
-      boton.textContent = nombre;
+      boton.dataset.effect = clave;
+      const simbolo = document.createElement("span");
+      simbolo.className = "mando-circulo";
+      const icono = document.createElement("img");
+      icono.src = `assets/mando/${clave}.svg`;
+      icono.alt = "";
+      simbolo.append(icono);
+      const texto = document.createElement("span");
+      texto.className = "mando-etiqueta";
+      texto.textContent = nombre;
+      boton.append(simbolo, texto);
       boton.addEventListener("click", () => enviar("effect", clave));
       contEfectos.append(boton);
       return boton;
     });
 
     function mostrar(pantalla, enLinea) {
+      const anteriorActiva = activa;
       if (pantalla && escenas[pantalla.scene] && activa !== pantalla.scene) {
         activa = pantalla.scene;
-        preview.src = escenas[activa].bg;
-        preview.hidden = false;
         titulo.textContent = `${activa + 1} / ${escenas.length} · ${escenas[activa].etiqueta}`;
       }
       anterior.disabled = !enLinea || activa <= 0;
       siguiente.disabled = !enLinea || activa >= escenas.length - 1;
       mute.disabled = !enLinea || !pantalla?.canMute;
-      mute.textContent = pantalla?.muted ? "Recuperar música" : "Silenciar música";
+      mute.querySelector(".mando-etiqueta").textContent = pantalla?.muted ? "Recuperar música" : "Silenciar";
       mute.setAttribute("aria-pressed", String(Boolean(pantalla?.muted)));
       botonesEscena.forEach((boton, indice) => {
         boton.disabled = !enLinea;
         if (indice === activa) boton.setAttribute("aria-current", "true");
         else boton.removeAttribute("aria-current");
       });
+      if (activa >= 0 && activa !== anteriorActiva) {
+        const boton = botonesEscena[activa];
+        diapos.scrollTo({
+          left: boton.offsetLeft - (diapos.clientWidth - boton.clientWidth) / 2,
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
+      }
       botonesEfecto.forEach(boton => { boton.disabled = !enLinea; });
     }
 
     function actualizar(respuesta) {
       const iniciada = respuesta.state.scene >= 0;
       mostrar(respuesta.state, respuesta.online && iniciada);
-      if (!respuesta.online) estado.textContent = mensajes.offline;
-      else if (!iniciada) estado.textContent = mensajes.waiting;
-      else estado.textContent = respuesta.state.transitioning ? "Cambiando de diapositiva…" : "Conectado";
+      if (!respuesta.online) informar(mensajes.offline, "error");
+      else if (!iniciada) informar(mensajes.waiting);
+      else informar(respuesta.state.transitioning ? "Cambiando de diapositiva…" : "Conectado", "online");
     }
 
     async function consultar() {
@@ -191,7 +208,7 @@ const Mando = (() => {
         } catch (error) {
           if (codigo !== sesion) return;
           mostrar(null, false);
-          estado.textContent = mensajes[error.message] || mensajes.unavailable;
+          informar(mensajes[error.message] || mensajes.unavailable, "error");
           if (error.message === "expired") codigo = "";
         }
       }
@@ -204,14 +221,13 @@ const Mando = (() => {
       codigo = "";
       mostrar(null, false);
       if (!/^[2-9A-HJ-NP-Z]{8}$/.test(nuevoCodigo)) {
-        estado.textContent = mensajes.invalid;
+        informar(mensajes.invalid);
         return;
       }
       activa = -1;
-      preview.hidden = true;
       titulo.textContent = "Diapositiva actual";
       codigo = nuevoCodigo;
-      estado.textContent = "Buscando la pantalla…";
+      informar("Buscando la pantalla…");
       consultar();
     }
 

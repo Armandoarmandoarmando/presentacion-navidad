@@ -250,29 +250,21 @@
 
   <main id="mando" hidden>
     <header>
-      <h1>Mando de la presentación</h1>
+      <p class="mando-marca">ATISA TV <span> / Mando</span></p>
       <p id="mando-estado" role="status">Escanea el QR de la pantalla de inicio.</p>
     </header>
-
-    <section aria-label="Diapositiva actual y navegación">
-      <div id="mando-preview">
-        <img id="mando-imagen" alt="" hidden />
-        <p id="mando-escena-actual">Diapositiva actual</p>
-      </div>
-      <div class="mando-controles">
-        <button id="mando-anterior" type="button" disabled>← Anterior</button>
-        <button id="mando-siguiente" type="button" disabled>Siguiente →</button>
-        <button id="mando-silencio" type="button" aria-pressed="false" disabled>Silenciar música</button>
-      </div>
-    </section>
-
-    <section aria-labelledby="mando-titulo-efectos">
-      <h2 id="mando-titulo-efectos">Efectos de sonido</h2>
+    <p id="mando-escena-actual" aria-live="polite">Diapositiva actual</p>
+    <nav class="mando-controles" aria-label="Control de la presentación">
+      <button id="mando-anterior" type="button" disabled><span class="mando-circulo"><img src="assets/mando/anterior.svg" alt="" /></span><span class="mando-etiqueta">Anterior</span></button>
+      <button id="mando-siguiente" type="button" disabled><span class="mando-circulo"><img src="assets/mando/siguiente.svg" alt="" /></span><span class="mando-etiqueta">Siguiente</span></button>
+    </nav>
+    <section class="mando-audio" aria-label="Sonido">
+      <button id="mando-silencio" type="button" aria-pressed="false" disabled><span class="mando-circulo"><img src="assets/mando/silencio.svg" alt="" /></span><span class="mando-etiqueta">Silenciar</span></button>
       <div id="mando-efectos"></div>
     </section>
-    <section aria-labelledby="mando-titulo-diapos">
+    <section class="mando-lista" aria-labelledby="mando-titulo-diapos">
       <h2 id="mando-titulo-diapos">Diapositivas</h2>
-      <div id="mando-diapos"></div>
+      <div id="mando-diapos" aria-label="Carrete de diapositivas"></div>
     </section>
   </main>
 
@@ -354,22 +346,11 @@
     {
       id: "loteria",
       etiqueta: "Lotería en vivo",
-      bg: "assets/loteria.png",
+      bg: "assets/loteria-escenario.png",
       sonido: null,           // en el directo NO suena la música
       action: "play",
       efecto: "correo",       // el correo se abre, funde a negro y aparece el directo
       fade: 0.6,
-      audioFade: 0,
-    },
-    {
-      id: "redobles",
-      etiqueta: "Lotería en vivo",
-      bg: "assets/loteria.png",
-      sonido: null,
-      action: "play",
-      sfx: "redobles",        // primer clic en la lotería: suena el redoble
-      efecto: "fade",
-      fade: 0.4,
       audioFade: 0,
     },
     {
@@ -378,7 +359,7 @@
       bg: "assets/atisa-tv-principal.png",
       sonido: "musica",
       action: "play",
-      sfx: "aplausos",        // segundo clic: aplausos + vuelta a Atisa TV
+      sfx: "aplausos",        // aplausos + vuelta a Atisa TV
       efecto: "fade",
       fade: 1.0,
       audioFade: 1.0,
@@ -439,12 +420,12 @@
 
   /* Efectos de sonido (suenan una sola vez al entrar en la escena) */
   const SFX = {
-    llamada: { src: AUDIOS.llamada.src, vol: AUDIOS.llamada.vol },
     colgar: "assets/colgar.mp3",
     notificacion: "assets/notificacion.mp3",
     redobles: "assets/redobles.mp3",
     // aplausos del cierre, al máximo volumen
     aplausos: { src: "assets/aplausos.mp3", vol: 1.0 },
+    himno: { src: "assets/himno-espana.mp3", vol: 1.0 },
   };
 
   /* =========================================================
@@ -611,7 +592,7 @@
     const id = esc.id;
     document.getElementById("teamsHeader").classList.toggle("visible", id === "sala");
     document.getElementById("outlookNotif").classList.toggle("visible", id === "outlook");
-    document.getElementById("liveBadge").classList.toggle("visible", id === "loteria" || id === "redobles");
+    document.getElementById("liveBadge").classList.toggle("visible", id === "loteria");
     // la nieve solo cae en las escenas marcadas con nieve: true
     setNieve(!!esc.nieve);
   }

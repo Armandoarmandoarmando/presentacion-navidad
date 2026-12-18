@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 const SESSION_SECONDS = 4 * 60 * 60;
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-const EFFECTS = new Set(['llamada', 'colgar', 'notificacion', 'redobles', 'aplausos']);
+const EFFECTS = new Set(['redobles', 'aplausos', 'himno']);
 
 const UPDATE_ROOM = `
 local raw = redis.call('GET', KEYS[1])
