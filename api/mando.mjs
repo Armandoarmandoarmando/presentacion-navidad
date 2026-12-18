@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 const SESSION_SECONDS = 4 * 60 * 60;
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-const EFFECTS = new Set(['redobles', 'aplausos', 'himno']);
+const EFFECTS = new Set(['bombo', 'aplausos', 'himno']);
 
 const UPDATE_ROOM = `
 local raw = redis.call('GET', KEYS[1])
@@ -75,6 +75,8 @@ function isCommand(command) {
     case 'mute':
     case 'scene':
       return Number.isInteger(command.value) && command.value >= 0 && command.value < 100;
+    case 'calibrate':
+      return ['start', 'cancel', 'reset'].includes(command.value);
     case 'effect':
       return EFFECTS.has(command.value);
     default:

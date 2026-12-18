@@ -192,12 +192,6 @@
   /* sombra solo mientras el telón está en escena */
   .telon-visible #telonIzq { box-shadow: 14px 0 55px rgba(0,0,0,0.6); }
   .telon-visible #telonDer { box-shadow: -14px 0 55px rgba(0,0,0,0.6); }
-  #configurar-pasador { position: absolute; top: 12px; right: 16px; pointer-events: auto; padding: 10px 14px; background: #202023; color: #eee; border: 1px solid #555; border-radius: 8px; cursor: pointer; opacity: .25; }
-  #configurar-pasador:hover, #configurar-pasador:focus-visible { opacity: 1; }
-  #pasador-dialog { margin: auto; width: min(440px, calc(100% - 32px)); padding: 24px; color: #eee; background: #202023; border: 1px solid #555; border-radius: 12px; cursor: auto; }
-  #pasador-dialog::backdrop { background: #000a; }
-  #pasador-dialog p { margin: 16px 0; line-height: 1.5; }
-  #pasador-dialog button { min-height: 48px; padding: 10px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -214,16 +208,8 @@
 
   <div id="hud">
     <div id="contador"></div>
-    <button id="configurar-pasador" type="button">Configurar pasador</button>
   </div>
 
-  <dialog id="pasador-dialog" aria-labelledby="pasador-titulo">
-    <h2 id="pasador-titulo">Configurar pasador</h2>
-    <p id="pasador-instruccion" role="status">Pulsa el botón de avanzar de tu pasador.</p>
-    <p>La presentación debe tener el foco. Si no detecta nada, comprueba el modo del dispositivo.</p>
-    <button id="pasador-cancelar" type="button">Cancelar</button>
-    <button id="pasador-restablecer" type="button">Usar teclas habituales</button>
-  </dialog>
 
   <!-- Cabecera estilo Teams (solo visible en la sala) -->
   <div id="teamsHeader">
@@ -277,6 +263,13 @@
       <button id="mando-silencio" type="button" aria-pressed="false" disabled><span class="mando-circulo"><img src="assets/mando/silencio.svg" alt="" /></span><span class="mando-etiqueta">Silenciar</span></button>
       <div id="mando-efectos"></div>
     </section>
+    <details class="mando-ajustes">
+      <summary>Ajustes del pasador</summary>
+      <p id="mando-pasador-estado" role="status">Normalmente funciona al conectar el USB. Para asignar otros botones, mantén el foco en la presentación del ordenador.</p>
+      <button id="mando-configurar-pasador" type="button" disabled>Configurar pasador</button>
+      <button id="mando-cancelar-pasador" type="button" disabled>Cancelar</button>
+      <button id="mando-restablecer-pasador" type="button" disabled>Usar teclas habituales</button>
+    </details>
     <section class="mando-lista" aria-labelledby="mando-titulo-diapos">
       <h2 id="mando-titulo-diapos">Diapositivas</h2>
       <div id="mando-diapos" aria-label="Carrete de diapositivas"></div>
@@ -359,12 +352,26 @@
       nieve: true,
     },
     {
+      id: "video-previo-loteria",
+      etiqueta: "Vídeo · Antes del sorteo",
+      bg: "assets/video-previo-loteria.png",
+      video: "assets/video-previo-loteria.mp4",
+      videoLoop: false,
+      avanzarAlTerminar: true,
+      salidaVideo: true,
+      sonido: null,
+      action: "play",
+      efecto: "correo",
+      fade: 0.8,
+      audioFade: 0,
+    },
+    {
       id: "loteria",
       etiqueta: "Lotería en vivo",
-      bg: "assets/loteria-escenario.png",
+      bg: "assets/loteria-cuatro-pilares.png",
       sonido: null,           // en el directo NO suena la música
       action: "play",
-      efecto: "correo",       // el correo se abre, funde a negro y aparece el directo
+      efecto: "fade",         // entrada tras el desvanecido del vídeo
       fade: 0.6,
       audioFade: 0,
     },
@@ -437,7 +444,7 @@
   const SFX = {
     colgar: "assets/colgar.mp3",
     notificacion: "assets/notificacion.mp3",
-    redobles: "assets/redobles.mp3",
+    bombo: "assets/bolas-bombo.mp3",
     // aplausos del cierre, al máximo volumen
     aplausos: { src: "assets/aplausos.mp3", vol: 1.0 },
     himno: { src: "assets/himno-espana.mp3", vol: 1.0 },
@@ -479,6 +486,11 @@
       vid.setAttribute("webkit-playsinline", "");
       vid.preload = "auto";
       vid.volume = 1;
+      if (esc.avanzarAlTerminar) {
+        vid.addEventListener("ended", () => {
+          if (ESCENAS[actual]?.id === esc.id && !enTransicion) siguiente();
+        });
+      }
       sec.appendChild(vid);
       VIDEOS[esc.id] = vid;
     } else {
@@ -769,9 +781,43 @@
     tl.add(() => { enTransicion = false; });
   }
 
+  function transicionSalidaVideo(i) {
+    enTransicion = true;
+    const saliente = nodos[actual];
+    const video = VIDEOS[ESCENAS[actual].id];
+    const entrante = nodos[i];
+    const tl = gsap.timeline();
+    tl.to(saliente, { opacity: 0, duration: 0.8, ease: "power1.inOut" }, 0)
+      .to(video, { volume: 0, duration: 0.8, ease: "power1.inOut" }, 0)
+      .add(() => {
+        video.pause();
+        video.volume = 1;
+        nodos.forEach(n => {
+          n.style.opacity = 0;
+          n.style.visibility = "hidden";
+          n.style.zIndex = 1;
+          n.classList.remove("activa");
+        });
+        entrante.style.visibility = "visible";
+        entrante.classList.add("activa");
+        actual = i;
+        contador.textContent = (i + 1) + " / " + ESCENAS.length;
+        aplicarAudio(i);
+        actualizarOverlays(i);
+      })
+      .fromTo(entrante, { opacity: 0 }, {
+        opacity: 1, duration: 0.8, ease: "power1.inOut",
+        onComplete: () => { enTransicion = false; },
+      });
+  }
+
   function irA(i) {
     if (i < 0 || i >= ESCENAS.length || enTransicion || i === actual) return;
     escenaAudio = null;
+    if (ESCENAS[actual]?.salidaVideo && window.gsap) {
+      transicionSalidaVideo(i);
+      return;
+    }
 
     // transición especial: telón
     if (ESCENAS[i].efecto === "telon" && window.gsap) {
@@ -850,8 +896,6 @@
   /* ---- eventos ---- */
   overlay.addEventListener("click", empezar);
 
-  const dialogoPasador = document.getElementById("pasador-dialog");
-  const instruccionPasador = document.getElementById("pasador-instruccion");
   let teclasPasador = null;
   try {
     const guardadas = JSON.parse(localStorage.getItem("atisa-pasador"));
@@ -859,39 +903,22 @@
       && guardadas.next !== guardadas.previous) teclasPasador = guardadas;
   } catch {}
   let aprendiendoPasador = null;
-  document.getElementById("configurar-pasador").addEventListener("click", e => {
-    e.stopPropagation();
-    aprendiendoPasador = {};
-    instruccionPasador.textContent = "Pulsa el botón de avanzar de tu pasador.";
-    dialogoPasador.showModal();
-  });
-  document.getElementById("pasador-cancelar").addEventListener("click", () => dialogoPasador.close());
-  document.getElementById("pasador-restablecer").addEventListener("click", () => {
-    teclasPasador = null;
-    try { localStorage.removeItem("atisa-pasador"); } catch {}
-    dialogoPasador.close();
-  });
-  dialogoPasador.addEventListener("click", e => e.stopPropagation());
-  dialogoPasador.addEventListener("close", () => {
-    aprendiendoPasador = null;
-    document.activeElement?.blur();
-  });
   document.addEventListener("keydown", (e) => {
-    if (dialogoPasador.open) {
-      if (e.key === "Escape") return;
+    if (aprendiendoPasador) {
+      if (e.key === "Escape") { e.preventDefault(); aprendiendoPasador = null; return; }
       if (["Shift", "Control", "Alt", "Meta", "Tab"].includes(e.key)) return;
       e.preventDefault();
       if (e.repeat || e.key === "Unidentified") return;
       const tecla = e.code || e.key;
       if (!aprendiendoPasador.next) {
         aprendiendoPasador.next = tecla;
-        instruccionPasador.textContent = "Ahora pulsa el botón de retroceder.";
+
       } else if (tecla === aprendiendoPasador.next) {
-        instruccionPasador.textContent = "Pulsa un botón diferente para retroceder.";
+        return;
       } else {
         teclasPasador = { next: aprendiendoPasador.next, previous: tecla };
         try { localStorage.setItem("atisa-pasador", JSON.stringify(teclasPasador)); } catch {}
-        dialogoPasador.close();
+        aprendiendoPasador = null;
       }
       return;
     }
@@ -927,7 +954,7 @@
   // clic en cualquier parte avanza (excepto en el HUD)
   document.addEventListener("click", (e) => {
     if (overlay.style.display !== "none") return;
-    if (e.target.closest("#hud, #pasador-dialog") || dialogoPasador.open) return;
+    if (e.target.closest("#hud") || aprendiendoPasador) return;
     siguiente();
   });
 
@@ -937,7 +964,7 @@
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
   }, { passive: true });
   document.addEventListener("touchend", (e) => {
-    if (x0 === null || dialogoPasador.open) return;
+    if (x0 === null || aprendiendoPasador) return;
     const dx = e.changedTouches[0].clientX - x0;
     const dy = e.changedTouches[0].clientY - y0;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
@@ -1011,9 +1038,18 @@
       muted: musicaSilenciada,
       transitioning: enTransicion,
       himno: Boolean(himnoActivo),
+      pasador: aprendiendoPasador ? (aprendiendoPasador.next ? "previous" : "next") : teclasPasador ? "configured" : "default",
     }),
     ({ type, value }) => {
-      if (type === "effect") {
+      if (type === "calibrate") {
+        if (value === "start") aprendiendoPasador = {};
+        else if (value === "cancel") aprendiendoPasador = null;
+        else if (value === "reset") {
+          aprendiendoPasador = null;
+          teclasPasador = null;
+          try { localStorage.removeItem("atisa-pasador"); } catch {}
+        }
+      } else if (type === "effect") {
         reproducirSfx(value);
       } else if (type === "mute") {
         if (value === actual) alternarMusica();

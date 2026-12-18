@@ -18,11 +18,12 @@ Abre `web/index.html` con doble clic. No necesita internet: GSAP está incluido 
 3. La sala (videollamada)
 4. Atisa TV (la música continúa)
 5. Notificación de Outlook
-6. Lotería en vivo
-7. Atisa TV (aplausos)
-8. Baile (vídeo)
-9. Atisa TV + aplausos (cierre)
-10. It's Time (Mariah Carey)
+6. Vídeo antes del sorteo (avanza al terminar, con desvanecido)
+7. Lotería en vivo
+8. Atisa TV (aplausos)
+9. Baile (vídeo)
+10. Atisa TV + aplausos (cierre)
+11. It's Time (Mariah Carey)
 
 ## Estructura
 

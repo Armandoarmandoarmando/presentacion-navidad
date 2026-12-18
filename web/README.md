@@ -19,17 +19,17 @@ En pantallas táctiles que muestran la presentación, también puedes deslizar a
 2. Pulsa «Comenzar» en el ordenador.
 3. Usa los botones de navegación, toca una diapositiva para ir a ella o lanza un efecto desde el teléfono. «Silenciar» usa el mismo fundido de 0,5 s que la tecla M.
 
-El mando usa botones redondos y un carrete inferior. Aplausos, himno y redoble son acciones; la notificación de Outlook y el tono de Teams se reproducen en sus diapositivas. El audio suena en el ordenador. La sesión termina al cerrar la presentación o caduca a las cuatro horas.
+El mando usa botones redondos y un carrete inferior. Aplausos, himno y sonido del bombo son acciones; la notificación de Outlook y el tono de Teams se reproducen en sus diapositivas. El audio suena en el ordenador. La sesión termina al cerrar la presentación o caduca a las cuatro horas.
 
 Para activar el mando en Vercel, vincula una base de Upstash Redis al proyecto y despliega desde la raíz del repositorio. La función `/api/mando` utiliza `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` en producción. También admite los nombres `KV_REST_API_URL` y `KV_REST_API_TOKEN` de la integración anterior. Guarda el token únicamente en las variables de entorno de Vercel.
 
-La nieve aparece automáticamente en las escenas de Atisa TV (1, 4, 5, 7, 9 y 10), y solo en esas.
+La nieve aparece automáticamente en las escenas de Atisa TV (1, 4, 5, 8, 10 y 11), y solo en esas.
 
 ## Archivos
 - `index.html` → toda la presentación (configuración al principio del `<script>`).
 - `assets/` → imágenes de fondo y audios:
   - `musica.mp3` (Last Christmas), `llamada.mp3`, `baile.mp3`, `its-time.mp3` (audios)
-  - `aplausos.mp3`, `redobles.mp3`, `notificacion.mp3`, `colgar.mp3` (efectos)
+  - `aplausos.mp3`, `bolas-bombo.mp3`, `notificacion.mp3`, `colgar.mp3` (efectos)
   - `atisa-tv-principal.png`, `llamada-teams.png`, `familia-atisa.png`, `fondo-baile.png` (fondos)
 - `lib/gsap.min.js` → librería de animaciones (local, funciona sin internet).
 
@@ -47,6 +47,8 @@ Copia un bloque del array `ESCENAS` y cambia:
 
 Haz clic en la presentación para darle el foco. Las teclas AvPág/RePág, flechas, espacio y Enter permiten navegar. También se aceptan siguiente/anterior multimedia cuando el navegador recibe esas teclas.
 
-Si tu pasador utiliza otras teclas, pulsa «Configurar pasador» arriba a la derecha y pulsa primero avanzar y luego retroceder. La asignación se guarda en ese navegador. Escape cancela; «Usar teclas habituales» elimina la asignación. Si no se detecta ningún botón, comprueba la conexión o el modo del dispositivo (teclado/presentación); algunos controles de volumen quedan reservados al sistema.
+Si tu pasador utiliza otras teclas, abre «Ajustes del pasador» en el mando móvil y pulsa «Configurar pasador» y pulsa primero avanzar y luego retroceder. La asignación se guarda en ese navegador. Escape cancela; «Usar teclas habituales» elimina la asignación. Si no se detecta ningún botón, comprueba la conexión o el modo del dispositivo (teclado/presentación); algunos controles de volumen quedan reservados al sistema.
 
 El botón del himno reproduce un máximo de 6 segundos. Una segunda pulsación lo detiene; mientras suena indica «Detener himno».
+
+Entre Outlook y la lotería hay un vídeo sin bucle. Al terminar avanza automáticamente al sorteo; al saltarlo manualmente también desvanece imagen y sonido (0,8 s) y da entrada a la siguiente escena con otro fundido (0,8 s).

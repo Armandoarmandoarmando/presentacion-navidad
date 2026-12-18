@@ -11,7 +11,7 @@ const Mando = (() => {
   const efectos = {
     aplausos: "Aplausos",
     himno: "Himno de España",
-    redobles: "Redoble",
+    bombo: "Bombo",
   };
 
   const elemento = id => document.getElementById(id);
@@ -168,6 +168,17 @@ const Mando = (() => {
         activa = pantalla.scene;
         titulo.textContent = `${activa + 1} / ${escenas.length} · ${escenas[activa].etiqueta}`;
       }
+      const fase = pantalla?.pasador;
+      const configurando = fase === "next" || fase === "previous";
+      elemento("mando-pasador-estado").textContent = {
+        next: "Pulsa avanzar en el pasador USB. Mantén el foco en la presentación del ordenador.",
+        previous: "Ahora pulsa un botón diferente para retroceder.",
+        configured: "Pasador configurado. La asignación queda guardada en el ordenador.",
+        default: "Usa las teclas habituales del pasador USB. Configúralo solo si no responde.",
+      }[fase] || "Conecta el mando para configurar el pasador.";
+      elemento("mando-configurar-pasador").disabled = !enLinea || configurando;
+      elemento("mando-cancelar-pasador").disabled = !enLinea || !configurando;
+      elemento("mando-restablecer-pasador").disabled = !enLinea;
       anterior.disabled = !enLinea || activa <= 0;
       siguiente.disabled = !enLinea || activa >= escenas.length - 1;
       mute.disabled = !enLinea || !pantalla?.canMute;
@@ -241,6 +252,9 @@ const Mando = (() => {
     anterior.addEventListener("click", () => enviar("previous"));
     siguiente.addEventListener("click", () => enviar("next"));
     mute.addEventListener("click", () => enviar("mute", activa));
+    elemento("mando-configurar-pasador").addEventListener("click", () => enviar("calibrate", "start"));
+    elemento("mando-cancelar-pasador").addEventListener("click", () => enviar("calibrate", "cancel"));
+    elemento("mando-restablecer-pasador").addEventListener("click", () => enviar("calibrate", "reset"));
     mostrar(null, false);
     if (!disponible()) {
       estado.textContent = "Abre la presentación desde su dirección web para conectar el móvil.";

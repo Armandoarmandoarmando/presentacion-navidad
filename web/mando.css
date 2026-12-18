@@ -68,13 +68,13 @@ body.modo-mando {
 #mando-efectos { display: contents; }
 #mando-efectos button[data-effect="aplausos"] { grid-column: 2; grid-row: 1; }
 #mando-efectos button[data-effect="himno"] { grid-column: 1; grid-row: 2; }
-#mando-efectos button[data-effect="redobles"] { grid-column: 2; grid-row: 2; }
+#mando-efectos button[data-effect="bombo"] { grid-column: 2; grid-row: 2; }
 #mando-silencio .mando-circulo { border: 2px solid #8ac5a5; background: linear-gradient(145deg,#283d34,#202b27); }
 #mando-silencio .mando-etiqueta { color: #b4e5cb; }
 #mando-silencio[aria-pressed="true"] .mando-circulo { background: #527a66; box-shadow: inset 0 3px 8px #0006; }
 #mando-efectos button[data-effect="aplausos"] .mando-circulo { border-color: #8f805f; }
-#mando-efectos button[data-effect="himno"] .mando-circulo, #mando-efectos button[data-effect="redobles"] .mando-circulo { width: 58px; height: 58px; }
-#mando-efectos button[data-effect="himno"] img, #mando-efectos button[data-effect="redobles"] img { width: 23px; height: 23px; }
+#mando-efectos button[data-effect="himno"] .mando-circulo, #mando-efectos button[data-effect="bombo"] .mando-circulo { width: 58px; height: 58px; }
+#mando-efectos button[data-effect="himno"] img, #mando-efectos button[data-effect="bombo"] img { width: 23px; height: 23px; }
 #mando .mando-lista { margin-top: auto; padding-top: 8px; min-width: 0; }
 #mando h2 { font-size: .8125rem; color: var(--m-tenue); font-weight: 400; margin-bottom: 4px; }
 #mando-diapos { display: flex; position: relative; overflow-x: auto; gap: 12px; padding: 12px 3px 4px; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--m-borde) transparent; }
@@ -91,3 +91,8 @@ body.modo-mando {
 @media (prefers-reduced-motion: reduce) { #mando button, #mando-diapos button { transition: none; } }
 
 #mando-efectos button[data-effect="himno"][aria-pressed="true"] .mando-circulo { border-color: var(--m-acento); background: #527a66; box-shadow: inset 0 3px 8px #0006; }
+
+.mando-ajustes { color: var(--m-tenue); font-size: .8125rem; }
+.mando-ajustes summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; }
+.mando-ajustes p { margin: 8px 0 12px; line-height: 1.5; }
+#mando .mando-ajustes button { font-size: .8125rem; border-radius: 8px; margin: 4px 4px 4px 0; }
