@@ -89,3 +89,5 @@ body.modo-mando {
 @media (hover: hover) { #mando button:not(:disabled):hover { border-color: var(--m-acento); filter: brightness(1.12); } }
 @media (max-width: 360px) { #mando { gap: 12px; } #mando-efectos button { flex-direction: column; gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { #mando button, #mando-diapos button { transition: none; } }
+
+#mando-efectos button[data-effect="himno"][aria-pressed="true"] .mando-circulo { border-color: var(--m-acento); background: #527a66; box-shadow: inset 0 3px 8px #0006; }

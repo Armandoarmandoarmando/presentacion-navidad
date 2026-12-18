@@ -16,8 +16,7 @@ const Mando = (() => {
 
   const elemento = id => document.getElementById(id);
   const codigoDelEnlace = () => new URLSearchParams(location.hash.slice(1)).get("mando") || "";
-  const esMovil = () => Boolean(codigoDelEnlace())
-    || matchMedia("(max-width: 760px), (pointer: coarse) and (hover: none) and (max-width: 950px)").matches;
+  const esMovil = () => new URLSearchParams(location.hash.slice(1)).has("mando");
   const disponible = () => location.protocol === "https:" || location.protocol === "http:";
 
   async function peticion(datos) {
@@ -186,7 +185,15 @@ const Mando = (() => {
           behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
         });
       }
-      botonesEfecto.forEach(boton => { boton.disabled = !enLinea; });
+      botonesEfecto.forEach(boton => {
+        boton.disabled = !enLinea;
+        if (boton.dataset.effect === "himno") {
+          const sonando = Boolean(pantalla?.himno);
+          boton.setAttribute("aria-pressed", String(sonando));
+          boton.querySelector(".mando-etiqueta").textContent = sonando ? "Detener himno" : "Himno de España";
+          boton.title = "Suena 6 segundos. Vuelve a pulsar para detenerlo.";
+        }
+      });
     }
 
     function actualizar(respuesta) {

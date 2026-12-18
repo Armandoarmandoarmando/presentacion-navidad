@@ -192,6 +192,12 @@
   /* sombra solo mientras el telón está en escena */
   .telon-visible #telonIzq { box-shadow: 14px 0 55px rgba(0,0,0,0.6); }
   .telon-visible #telonDer { box-shadow: -14px 0 55px rgba(0,0,0,0.6); }
+  #configurar-pasador { position: absolute; top: 12px; right: 16px; pointer-events: auto; padding: 10px 14px; background: #202023; color: #eee; border: 1px solid #555; border-radius: 8px; cursor: pointer; opacity: .25; }
+  #configurar-pasador:hover, #configurar-pasador:focus-visible { opacity: 1; }
+  #pasador-dialog { margin: auto; width: min(440px, calc(100% - 32px)); padding: 24px; color: #eee; background: #202023; border: 1px solid #555; border-radius: 12px; cursor: auto; }
+  #pasador-dialog::backdrop { background: #000a; }
+  #pasador-dialog p { margin: 16px 0; line-height: 1.5; }
+  #pasador-dialog button { min-height: 48px; padding: 10px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -208,7 +214,16 @@
 
   <div id="hud">
     <div id="contador"></div>
+    <button id="configurar-pasador" type="button">Configurar pasador</button>
   </div>
+
+  <dialog id="pasador-dialog" aria-labelledby="pasador-titulo">
+    <h2 id="pasador-titulo">Configurar pasador</h2>
+    <p id="pasador-instruccion" role="status">Pulsa el botón de avanzar de tu pasador.</p>
+    <p>La presentación debe tener el foco. Si no detecta nada, comprueba el modo del dispositivo.</p>
+    <button id="pasador-cancelar" type="button">Cancelar</button>
+    <button id="pasador-restablecer" type="button">Usar teclas habituales</button>
+  </dialog>
 
   <!-- Cabecera estilo Teams (solo visible en la sala) -->
   <div id="teamsHeader">
@@ -536,7 +551,38 @@
     fadeVolumen(p.el, volumen, DURACION_MUTE);
   }
 
+  let himnoActivo = null;
+  let temporizadorHimno;
+
+  function detenerHimno(audio = himnoActivo) {
+    if (!audio || audio !== himnoActivo) return;
+    clearTimeout(temporizadorHimno);
+    audio.pause();
+    audio.currentTime = 0;
+    himnoActivo = null;
+  }
+
+  function alternarHimno() {
+    if (himnoActivo) {
+      detenerHimno();
+      return;
+    }
+    const audio = new Audio(SFX.himno.src);
+    audio.volume = SFX.himno.vol;
+    himnoActivo = audio;
+    audio.addEventListener("ended", () => detenerHimno(audio), { once: true });
+    audio.addEventListener("error", () => detenerHimno(audio), { once: true });
+    audio.addEventListener("timeupdate", () => {
+      if (audio.currentTime >= 6) detenerHimno(audio);
+    });
+    audio.play().then(() => {
+      if (himnoActivo !== audio) return;
+      temporizadorHimno = setTimeout(() => detenerHimno(audio), 6000);
+    }).catch(() => detenerHimno(audio));
+  }
+
   function reproducirSfx(clave) {
+    if (clave === "himno") { alternarHimno(); return; }
     if (!clave || !SFX[clave]) return;
     const def = SFX[clave];
     const src = typeof def === "string" ? def : def.src;
@@ -804,18 +850,75 @@
   /* ---- eventos ---- */
   overlay.addEventListener("click", empezar);
 
+  const dialogoPasador = document.getElementById("pasador-dialog");
+  const instruccionPasador = document.getElementById("pasador-instruccion");
+  let teclasPasador = null;
+  try {
+    const guardadas = JSON.parse(localStorage.getItem("atisa-pasador"));
+    if (typeof guardadas?.next === "string" && typeof guardadas?.previous === "string"
+      && guardadas.next !== guardadas.previous) teclasPasador = guardadas;
+  } catch {}
+  let aprendiendoPasador = null;
+  document.getElementById("configurar-pasador").addEventListener("click", e => {
+    e.stopPropagation();
+    aprendiendoPasador = {};
+    instruccionPasador.textContent = "Pulsa el botón de avanzar de tu pasador.";
+    dialogoPasador.showModal();
+  });
+  document.getElementById("pasador-cancelar").addEventListener("click", () => dialogoPasador.close());
+  document.getElementById("pasador-restablecer").addEventListener("click", () => {
+    teclasPasador = null;
+    try { localStorage.removeItem("atisa-pasador"); } catch {}
+    dialogoPasador.close();
+  });
+  dialogoPasador.addEventListener("click", e => e.stopPropagation());
+  dialogoPasador.addEventListener("close", () => {
+    aprendiendoPasador = null;
+    document.activeElement?.blur();
+  });
   document.addEventListener("keydown", (e) => {
+    if (dialogoPasador.open) {
+      if (e.key === "Escape") return;
+      if (["Shift", "Control", "Alt", "Meta", "Tab"].includes(e.key)) return;
+      e.preventDefault();
+      if (e.repeat || e.key === "Unidentified") return;
+      const tecla = e.code || e.key;
+      if (!aprendiendoPasador.next) {
+        aprendiendoPasador.next = tecla;
+        instruccionPasador.textContent = "Ahora pulsa el botón de retroceder.";
+      } else if (tecla === aprendiendoPasador.next) {
+        instruccionPasador.textContent = "Pulsa un botón diferente para retroceder.";
+      } else {
+        teclasPasador = { next: aprendiendoPasador.next, previous: tecla };
+        try { localStorage.setItem("atisa-pasador", JSON.stringify(teclasPasador)); } catch {}
+        dialogoPasador.close();
+      }
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("button, input, textarea, select, [contenteditable]")) return;
+    const tecla = e.code || e.key;
+    const direccion = teclasPasador?.next === tecla ? 1 : teclasPasador?.previous === tecla ? -1 : 0;
+    if (direccion) {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (overlay.style.display !== "none") empezar();
+      else if (direccion > 0) siguiente();
+      else anterior();
+      return;
+    }
+
     if (overlay.style.display !== "none") {
       if (e.key === "Escape") return;
+      e.preventDefault();
       empezar();
       return;
     }
     const k = e.key;
     if (k === "m" || k === "M") {
       if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) alternarMusica();
-    } else if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter", "n", "N"].includes(k)) {
+    } else if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter", "n", "N", "MediaTrackNext", "BrowserForward"].includes(k)) {
       e.preventDefault(); siguiente();
-    } else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace", "p", "P"].includes(k)) {
+    } else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace", "p", "P", "MediaTrackPrevious", "BrowserBack"].includes(k)) {
       e.preventDefault(); anterior();
     } else if (k === "Home") { e.preventDefault(); irA(0); }
     else if (k === "End") { e.preventDefault(); irA(ESCENAS.length - 1); }
@@ -824,7 +927,7 @@
   // clic en cualquier parte avanza (excepto en el HUD)
   document.addEventListener("click", (e) => {
     if (overlay.style.display !== "none") return;
-    if (e.target.closest("#hud")) return;
+    if (e.target.closest("#hud, #pasador-dialog") || dialogoPasador.open) return;
     siguiente();
   });
 
@@ -834,7 +937,7 @@
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
   }, { passive: true });
   document.addEventListener("touchend", (e) => {
-    if (x0 === null) return;
+    if (x0 === null || dialogoPasador.open) return;
     const dx = e.changedTouches[0].clientX - x0;
     const dy = e.changedTouches[0].clientY - y0;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
@@ -907,6 +1010,7 @@
       canMute: Boolean(AUDIOS[escenaAudio?.sonido]?.fondo),
       muted: musicaSilenciada,
       transitioning: enTransicion,
+      himno: Boolean(himnoActivo),
     }),
     ({ type, value }) => {
       if (type === "effect") {

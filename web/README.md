@@ -42,3 +42,11 @@ Copia un bloque del array `ESCENAS` y cambia:
 - `sonido`: clave de un audio (añádelo también en `AUDIOS`).
 - `fade`: duración del fundido (0.25 = brusco, 1.8 = suave).
 - `action`: `"play"` (reanuda) o `"restart"` (empieza de cero).
+
+## Pasador USB o Bluetooth
+
+Haz clic en la presentación para darle el foco. Las teclas AvPág/RePág, flechas, espacio y Enter permiten navegar. También se aceptan siguiente/anterior multimedia cuando el navegador recibe esas teclas.
+
+Si tu pasador utiliza otras teclas, pulsa «Configurar pasador» arriba a la derecha y pulsa primero avanzar y luego retroceder. La asignación se guarda en ese navegador. Escape cancela; «Usar teclas habituales» elimina la asignación. Si no se detecta ningún botón, comprueba la conexión o el modo del dispositivo (teclado/presentación); algunos controles de volumen quedan reservados al sistema.
+
+El botón del himno reproduce un máximo de 6 segundos. Una segunda pulsación lo detiene; mientras suena indica «Detener himno».
